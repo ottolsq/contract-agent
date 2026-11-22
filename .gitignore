@@ -43,3 +43,9 @@ Thumbs.db
 
 # Streamlit 密钥
 .streamlit/secrets.toml
+
+# 本地演示稿（含口播与"不要讲的"清单，仅本机使用）
+docs/demo-script.md
+
+# Streamlit 用户级配置的替代位置（沙箱无法写 ~/.streamlit 时用）
+.streamlit-home/

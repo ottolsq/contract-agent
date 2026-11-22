@@ -1,0 +1,10 @@
+[server]
+# 首次运行不提示输入邮箱，也不尝试写 ~/.streamlit/credentials.toml
+headless = true
+
+[browser]
+# 不起浏览器、不收集使用统计（演示环境更可控）
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
