@@ -273,6 +273,13 @@ uv run streamlit run ui/app.py
 
 视觉上刻意避开通用仪表盘：底色是纸色，条款正文用宋体、界面用无衬线，唯一强调色是朱红（批注与印章的颜色），条款左侧留一条朱线。理由见 `ui/app.py` 文件头。
 
+`.streamlit/config.toml` 已设 `headless = true`：首次运行不提示输入邮箱，也不会写 `~/.streamlit/credentials.toml`。若本机用户目录不可写（报 `[WinError 5] ... .streamlit`），把 home 指到项目内即可：
+
+```powershell
+$env:USERPROFILE = "$PWD\.streamlit-home"
+uv run streamlit run ui/app.py
+```
+
 ## 收录的法规
 
 主要来源：[国家法律法规数据库 flk.npc.gov.cn](https://flk.npc.gov.cn/)（搜索入口：https://flk.npc.gov.cn/search），官方 DOCX 手动下载后由 `scripts/import_official_laws.py` 导入，覆盖 17 部、1887 条。
@@ -363,7 +370,7 @@ uv run python scripts/build_index.py --rebuild
 uv run pytest
 ```
 
-262 个用例，分二十二类：
+269 个用例，分二十三类：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性（条数、分布、期望法条存在性）
@@ -381,6 +388,7 @@ uv run pytest
 - `tests/test_review.py`：编排——事件顺序、逐条降级为 `partial`、**断点续跑不重复判定**、换合同重新开始、显式类型跳过分类、汇总失败退回确定性摘要
 - `tests/test_followup.py`：多轮追问——**提示词不含合同原文**、结构与失败清单进上下文、超长截断、空问题与空结果拒绝
 - `tests/test_followup_api.py`：`/api/followup`——答案返回、模型故障 502、参数错误 422、缺 Key 503
+- `tests/test_ui_app.py`：界面渲染——**无头渲染真实页面**、控件齐全、空合同拦截、审查流程渲染条款与失败清单、API 错误提示、追问追加到对话
 - `tests/test_ui_api.py`：界面客户端——SSE 解析、事件过滤、错误事件、状态码映射、追问请求体
 - `tests/test_review_api.py`：`/api/review/stream`——stage/clause/report/[DONE] 顺序、运行失败与参数错误的错误事件、缺 Key 503、空合同/超长/非法类型 422、显式类型透传
 - `tests/test_classify.py`：合同类型识别——规则单侧命中/双侧弃权、JSON 解析、代码块容忍、**低置信度不降级**、判据冲突降级、模型失败降级、`force` 跳过模型
