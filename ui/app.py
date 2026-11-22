@@ -199,7 +199,7 @@ def main() -> None:
                             text=f"第 {last_index}/{total} 条：{payload.get('clause_no', '')}",
                         )
                 elif "report" in event:
-                    st.session_state["report"] = event["report"]["report"]
+                    st.session_state["report"] = event["report"]
         except ApiError as exc:
             progress.empty()
             stage_box.empty()

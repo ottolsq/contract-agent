@@ -45,7 +45,7 @@ def test_stream_review_yields_all_events():
     body = _sse(
         {"stage": {"name": "classify", "detail": "external"}},
         {"clause": {"index": 1, "total": 2, "clause_no": "第一条"}},
-        {"report": {"report": REPORT}},
+        {"report": REPORT},
     )
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -56,7 +56,7 @@ def test_stream_review_yields_all_events():
     events = list(api.stream_review("第一条 甲方付款。", client=_client(handler)))
 
     assert [list(event)[0] for event in events] == ["stage", "clause", "report"]
-    assert events[-1]["report"]["report"]["clauses"][0]["clause_no"] == "第一条"
+    assert events[-1]["report"]["clauses"][0]["clause_no"] == "第一条"
 
 
 def test_stream_review_surfaces_error_event():

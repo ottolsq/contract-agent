@@ -55,6 +55,7 @@ def _fake_stream(monkeypatch, *, fail=None):
             "report",
             {
                 "report": {
+                    "review_id": "abc123",
                     "status": "partial",
                     "clauses": [{"clause_no": "第一条"}, {"clause_no": "第二条"}],
                     "failures": [{"clause_no": "第二条", "reason": "步数用尽"}],
@@ -76,6 +77,9 @@ async def test_stream_emits_stage_clause_report_then_done(monkeypatch):
     assert "clause" in events[2]
     assert events[2]["clause"]["index"] == 1
     assert "report" in events[4]
+    # 报告字段必须直接挂在 report 上，不要再包一层——界面消费的就是这个形状
+    assert events[4]["report"]["review_id"] == "abc123"
+    assert "report" not in events[4]["report"]
     assert events[-1] == "[DONE]"
 
 

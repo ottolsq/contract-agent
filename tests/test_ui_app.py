@@ -104,7 +104,7 @@ def test_successful_review_renders_clauses_and_failures(monkeypatch):
         {"stage": {"name": "classify", "detail": "external"}},
         {"clause": {"index": 1, "total": 2, "clause_no": "第一条", "status": "ok", "risk_level": "high"}},
         {"clause": {"index": 2, "total": 2, "clause_no": "第二条", "status": "failed", "risk_level": None}},
-        {"report": {"report": _report()}},
+        {"report": _report()},
     ]
     at = _run(monkeypatch, events=events)
     at.text_area[0].input("第一条 甲方付款。")
@@ -139,7 +139,7 @@ def test_followup_appends_answer_to_chat(monkeypatch):
         monkeypatch,
         events=[
             {"stage": {"name": "classify", "detail": "external"}},
-            {"report": {"report": _report()}},
+            {"report": _report()},
         ],
     )
     at.text_area[0].input("第一条 甲方付款。")
