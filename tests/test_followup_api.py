@@ -1,0 +1,102 @@
+"""/api/followup：请求校验、缺 Key、模型故障映射。"""
+
+from __future__ import annotations
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from contract_agent import config, main
+
+REPORT = {
+    "clauses": [
+        {
+            "clause_no": "第一条",
+            "status": "ok",
+            "risk_level": "high",
+            "basis": [{"law": "中华人民共和国劳动合同法", "article_no": 19}],
+            "reasoning": "理由",
+            "suggestion": "建议",
+        }
+    ],
+    "summary": {"text": "整体结论", "counts": {"high": 1}},
+    "failures": [],
+}
+PAYLOAD = {"question": "第一条为什么高风险？", "report": REPORT}
+
+
+@pytest.fixture(autouse=True)
+def isolate_settings(monkeypatch):
+    test_settings = config.Settings(
+        _env_file=None, llm_api_key="test-key", warmup_on_startup=False
+    )
+    monkeypatch.setattr(config, "get_settings", lambda: test_settings)
+    monkeypatch.setattr(main, "get_settings", lambda: test_settings)
+    yield test_settings
+
+
+async def _post(payload=None):
+    transport = ASGITransport(app=main.app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        return await client.post("/api/followup", json=payload or PAYLOAD)
+
+
+async def test_returns_answer(monkeypatch):
+    async def fake_answer(question, report, settings):
+        return "第一条为高风险，依据《劳动合同法》第十九条。"
+
+    monkeypatch.setattr(main, "answer_followup", fake_answer)
+
+    response = await _post()
+
+    assert response.status_code == 200
+    assert "第十九条" in response.json()["answer"]
+
+
+async def test_model_failure_maps_to_502(monkeypatch):
+    async def boom(question, report, settings):
+        raise RuntimeError("upstream down")
+
+    monkeypatch.setattr(main, "answer_followup", boom)
+
+    response = await _post()
+
+    assert response.status_code == 502
+
+
+async def test_value_error_maps_to_422(monkeypatch):
+    async def reject(question, report, settings):
+        raise ValueError("审查结果为空，无法回答追问")
+
+    monkeypatch.setattr(main, "answer_followup", reject)
+
+    response = await _post()
+
+    assert response.status_code == 422
+    assert "审查结果为空" in response.json()["detail"]
+
+
+async def test_missing_key_returns_503(monkeypatch):
+    no_key = config.Settings(_env_file=None, llm_api_key="", warmup_on_startup=False)
+    monkeypatch.setattr(main, "get_settings", lambda: no_key)
+
+    response = await _post()
+
+    assert response.status_code == 503
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"question": "", "report": REPORT},
+        {"question": "   ", "report": REPORT},
+        {"question": "问", "report": {"clauses": []}},
+        {"question": "问"},
+        {"report": REPORT},
+    ],
+)
+async def test_invalid_payload_is_rejected(payload):
+    transport = ASGITransport(app=main.app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post("/api/followup", json=payload)
+
+    assert response.status_code == 422

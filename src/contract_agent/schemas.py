@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -36,4 +36,27 @@ class ReviewRequest(BaseModel):
         value = value.strip()
         if not value:
             raise ValueError("contract_text 不能为空或仅含空白字符")
+        return value
+
+
+class FollowupRequest(BaseModel):
+    """追问请求：带上一份已完成的审查结果，不重传合同原文。"""
+
+    question: str = Field(min_length=1, max_length=1000)
+    report: dict[str, Any]
+
+    @field_validator("question")
+    @classmethod
+    def _question_not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("question 不能为空或仅含空白字符")
+        return value
+
+    @field_validator("report")
+    @classmethod
+    def _report_has_clauses(cls, value: dict[str, Any]) -> dict[str, Any]:
+        clauses = value.get("clauses")
+        if not isinstance(clauses, list) or not clauses:
+            raise ValueError("report.clauses 必须是非空数组")
         return value

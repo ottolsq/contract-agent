@@ -43,10 +43,10 @@
 | 合同类型识别 | 规则先验 + 模型判断，选 `labor + tech` 或 `civil + tech`；判据冲突时降级为全领域 | 已完成（W4 批次 1） |
 | 条款拆分 | 按「第X条 / 一、/ 1.」切分，保留原文 offset 可回溯，超长条款二次切分 | 已完成（W4 批次 2） |
 | 工具集 | `search_law`（语义/词面找条文，模型自选法域）+ `get_article`（按条号精确取原文），失败返回结构化错误 | 已完成（W4 批次 3） |
-| 逐条风险判定 | 有界 ReAct（≤4 步）：模型自己决定查不查、查什么，结论必须带本轮工具返回的法条 | 已完成（W4 批次 4） |
+| 逐条风险判定 | 有界 ReAct（≤6 步）：模型自己决定查不查、查什么，结论必须带本轮工具返回的法条 | 已完成（W4 批次 4） |
 | 审查报告 | 分类 → 拆分 → 逐条判定 → 汇总，单条失败降级为 `partial`，支持断点续跑 | 已完成（W4 批次 5） |
-| 多轮追问 | 基于结构化审查结果回答"为什么有风险""怎么改" | W5 |
-| 可视化界面 | Streamlit 双模式界面 + demo | W5 |
+| 多轮追问 | 基于已完成的审查结果回答"为什么有风险""怎么改"，不重传合同原文 | 已完成（W5） |
+| 可视化界面 | Streamlit 双模式界面：自动识别合同类型、逐条进度、风险清单、追问 | 已完成（W5） |
 
 ## 数据流
 
@@ -118,7 +118,8 @@ POST /api/chat/stream              纯模型对话，不检索
 | 工具调用 | 77 次 | 52 次 |
 
 失败条款全部进 `failures` 清单、整份标记 `partial`，降级链路按设计工作。失败原因：3 条是模型输出漏 `status` 字段（文本协议的字段级违约），1 条是 6 步内没收敛。详见外层工作区的 `reviews/W4.md`。
-- [ ] W5：Streamlit 界面、多轮追问与 demo
+- [x] W5：Streamlit 双模式界面 + 多轮追问（结构化结果，不传原文）
+- [ ] W6：demo 录屏与文档收尾
 
 ## 快速开始
 
@@ -157,6 +158,8 @@ curl -N -X POST http://127.0.0.1:8000/api/ask/stream \
 | `[DONE]` | 结束标记 |
 
 请求体：`{"contract_text": "...", "contract_type": "auto" | "internal" | "external"}`。`auto` 走分类器，显式给出类型则跳过分类，用于复现与评测。单条判定失败不影响其余条款，整份报告标记 `partial`。
+
+`/api/followup` 是追问接口：请求体 `{"question": "...", "report": {...}}`，`report` 就是上一次 `/api/review/stream` 里 `report` 事件的内容。**服务端只把结构化结果拼进提示词，不接收也不使用合同原文**——多轮里重复传原文既费 token，也会把上下文挤爆；追问需要的"哪一条、什么风险、依据哪条法条、当时理由"在结果里已经全有了。`tests/test_followup.py` 有一条断言守着这个边界。
 
 > **PowerShell 用户注意**：PowerShell 里 `curl` 是 `Invoke-WebRequest` 的别名，不支持 `-H` / `-d`。请显式使用 `curl.exe`，并把 JSON 写入文件，避免引号被 PowerShell 处理掉：
 
@@ -251,6 +254,25 @@ uv run python scripts/verify_text_source.py \
 
 支持 `.doc` / `.docx` / `.txt`。其中 `.doc` 的解析是自行实现的：官方模板常用 WPS 生成，LibreOffice 系转换器会以 `invalid or truncated compound-file header` 直接拒绝，所以不能依赖通用转换工具。
 
+## 界面
+
+```bash
+# 终端 1：启动服务
+uv run uvicorn contract_agent.main:app --app-dir src
+
+# 终端 2：启动界面
+uv run streamlit run ui/app.py
+```
+
+界面分三段：顶部选合同类型（自动识别 / 对内 / 对外）与服务连接状态；中部粘贴合同或直接选 `data/samples/` 里的示例；底部逐条结果与追问。
+
+- 审查过程中按条推进：`stage` 显示当前阶段，逐条显示 `第 i/n 条`
+- 结果按风险分组展示，每条带条款号、风险等级、依据法条、理由与建议
+- **判定失败的条款单独列在"需要人工复核"里**，不混进正常结果
+- 追问只把结构化结果发给 `/api/followup`，不重传合同原文
+
+视觉上刻意避开通用仪表盘：底色是纸色，条款正文用宋体、界面用无衬线，唯一强调色是朱红（批注与印章的颜色），条款左侧留一条朱线。理由见 `ui/app.py` 文件头。
+
 ## 收录的法规
 
 主要来源：[国家法律法规数据库 flk.npc.gov.cn](https://flk.npc.gov.cn/)（搜索入口：https://flk.npc.gov.cn/search），官方 DOCX 手动下载后由 `scripts/import_official_laws.py` 导入，覆盖 17 部、1887 条。
@@ -341,7 +363,7 @@ uv run python scripts/build_index.py --rebuild
 uv run pytest
 ```
 
-225 个用例，分十九类：
+262 个用例，分二十二类：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性（条数、分布、期望法条存在性）
@@ -357,6 +379,9 @@ uv run pytest
 - `tests/test_tools.py`：工具集——参数校验（空白/超长/越界）、法域越界拒绝、结构化错误与 hint、检索故障不抛异常、结果去重、条号精确取文、短名解析、超长截断
 - `tests/test_judge.py`：判定节点——工具调用→结论、**无工具却引用法条被判编造**、空引用却给结论被拒、证据不足通过、短名归一化、风险等级非法、重复动作、连续参数错误、步数用尽、两次解析失败、单次解析失败可恢复、调用失败降级
 - `tests/test_review.py`：编排——事件顺序、逐条降级为 `partial`、**断点续跑不重复判定**、换合同重新开始、显式类型跳过分类、汇总失败退回确定性摘要
+- `tests/test_followup.py`：多轮追问——**提示词不含合同原文**、结构与失败清单进上下文、超长截断、空问题与空结果拒绝
+- `tests/test_followup_api.py`：`/api/followup`——答案返回、模型故障 502、参数错误 422、缺 Key 503
+- `tests/test_ui_api.py`：界面客户端——SSE 解析、事件过滤、错误事件、状态码映射、追问请求体
 - `tests/test_review_api.py`：`/api/review/stream`——stage/clause/report/[DONE] 顺序、运行失败与参数错误的错误事件、缺 Key 503、空合同/超长/非法类型 422、显式类型透传
 - `tests/test_classify.py`：合同类型识别——规则单侧命中/双侧弃权、JSON 解析、代码块容忍、**低置信度不降级**、判据冲突降级、模型失败降级、`force` 跳过模型
 - `tests/test_evaluate_classify.py`：分类评测——准确率、已判定准确率、降级率、**域过滤丢失**、混淆矩阵、单题失败不中断
@@ -378,6 +403,7 @@ contract-agent/
 │   ├── tools.py       # Agent 工具：search_law / get_article，结构化错误
 │   ├── judge.py       # 条款判定：有界 ReAct + 护栏 + DoD 校验
 │   ├── review.py      # 审查编排：分类→拆分→逐条判定→汇总，断点续跑
+│   ├── followup.py    # 多轮追问：只吃结构化结果，不传合同原文
 │   ├── retriever.py   # 检索入口：按合同类型选法域，dense / bm25 / 混合融合
 │   ├── citations.py   # 引用解析与 L1 校验
 │   ├── evaluation.py  # 召回率、排名分布与报告对比
@@ -392,6 +418,9 @@ contract-agent/
 │   ├── build_index.py          # 条文 JSONL → 向量索引
 │   ├── evaluate.py             # 评测入口
 │   └── verify_text_source.py   # 校验派生文本是否忠实于源文档
+├── ui/
+│   ├── app.py         # Streamlit 界面（纸色 + 朱线批注）
+│   └── api.py         # 与服务通信的薄客户端，SSE 解析
 ├── tests/
 ├── data/
 │   ├── raw/           # 原始法规文件（不入库）

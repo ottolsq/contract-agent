@@ -14,11 +14,12 @@ from . import embeddings, vectorstore
 from .citations import build_aliases, validate_citations
 from .config import Settings, get_settings
 from .evaluation import load_corpus_articles
+from .followup import answer_followup
 from .llm import close_client, stream_chat
 from .prompts import build_messages
 from .retriever import aretrieve
 from .review import review_events
-from .schemas import AskRequest, ChatRequest, ReviewRequest
+from .schemas import AskRequest, ChatRequest, FollowupRequest, ReviewRequest
 from .vectorstore import Hit
 
 logger = logging.getLogger("contract_agent")
@@ -299,3 +300,23 @@ async def review_stream(payload: ReviewRequest) -> StreamingResponse:
         _review_sse(settings, payload),
         media_type="text/event-stream",
     )
+
+
+@app.post("/api/followup")
+async def followup(payload: FollowupRequest) -> dict[str, str]:
+    """基于已完成的审查结果回答追问，不重传合同原文。"""
+    settings = get_settings()
+    if not settings.llm_api_key:
+        raise HTTPException(status_code=503, detail="LLM_API_KEY 未配置")
+
+    trace_id = uuid4().hex[:12]
+    try:
+        answer = await answer_followup(payload.question, payload.report, settings)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        _log(event="followup_failed", trace_id=trace_id, error=type(exc).__name__)
+        raise HTTPException(status_code=502, detail="模型服务调用失败，请稍后重试") from exc
+
+    _log(event="followup", trace_id=trace_id, clauses=len(payload.report["clauses"]))
+    return {"answer": answer}
