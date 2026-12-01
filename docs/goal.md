@@ -28,10 +28,11 @@
 
 | 指标 | 目标 | 怎么测 |
 |---|---|---|
-| 检索召回 | 门禁 0.6，当前 0.8293（micro，混合检索，2026-11-21） | `uv run python scripts/evaluate.py --mode retrieval --fail-under 0.6` |
+| 检索召回 | 门禁 0.6，当前 0.8348（micro，混合检索，100 题评测集，2026-11-22） | `uv run python scripts/evaluate.py --mode retrieval --fail-under 0.6` |
 | 引用准确 | L1 基线 0.9477 | `--mode full --fail-under-l1 0.9` |
 | 分类准确 | 0.90，降级率 10%，域过滤丢失 0/30 | `--mode classify` |
-| 测试 | 225 个用例全绿 | `uv run pytest` |
+| 端到端 | 54 条条款、失败 2 条（3.7%） | `reviews/W4.md`（外层工作区） |
+| 测试 | 272 个用例；本机全绿，受限沙箱下 8 个 ERROR 属环境限制 | `uv run pytest` |
 
 ## 约束
 
