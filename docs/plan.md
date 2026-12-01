@@ -18,7 +18,7 @@
 
 | 可独立提交的改动 | 如何验证 | 状态 |
 |---|---|---|
-| 文档骨架对齐（AGENTS 章节、goal 数字、plan） | 校验器 `-stage milestone` 0 FAIL | 进行中 |
+| 文档骨架对齐（AGENTS 章节、goal 数字、plan、ADR、history、测试记录） | 校验器 `-stage milestone` 0 FAIL | 完成 |
 | README 收敛到 200 行内 | 校验器长度 WARN 消失 | 未开始 |
 | 演示录屏（90 秒） | 不看讲解也能看懂输入与结果 | 未开始 |
 | 技术债 P0：密钥轮换、笔记去明文 | 文档与笔记中不再出现可用 Key | 未开始 |

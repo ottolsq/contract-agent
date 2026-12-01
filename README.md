@@ -453,6 +453,14 @@ contract-agent/
 │   ├── build_index.py          # 条文 JSONL → 向量索引
 │   ├── evaluate.py             # 评测入口
 │   └── verify_text_source.py   # 校验派生文本是否忠实于源文档
+├── docs/
+│   ├── goal.md         # 目标、非目标与成功标准
+│   ├── architecture.md # 组件边界与数据流
+│   ├── plan.md         # 当前里程碑与完成定义
+│   ├── adr/            # 关键决策与理由
+│   ├── history/        # 阶段结论与交接
+│   ├── test-records.md # 验收数字与已知缺陷
+│   └── tech-debt.md    # 技术债台账与结案依据
 ├── ui/
 │   ├── app.py         # Streamlit 界面（纸色 + 朱线批注）
 │   └── api.py         # 与服务通信的薄客户端，SSE 解析

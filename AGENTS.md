@@ -52,5 +52,5 @@ python check-status.py                                           # 文档数字�
 
 - 每批一个可演示增量：代码 + 测试 + 文档同步，一起提交
 - 提交信息用 `type: 英文 subject`，正文写清取舍与理由
-- 设计文档放 `docs/superpowers/specs/`，实施计划放 `docs/superpowers/plans/`
+- 关键决策写 `docs/adr/`，阶段结论写 `docs/history/`，验收数字写 `docs/test-records.md`
 - 技术债登记在 `docs/tech-debt.md`，结案时写明依据

@@ -1,7 +1,7 @@
 """合同审查编排：分类 → 拆分 → 逐条判定 → 汇总。
 
 编排是确定的（`for` 循环，不是图），决策只在判定节点里发生。这样做的理由见
-`docs/superpowers/specs/2026-11-21-w4-design.md` 第 4 节。
+`docs/adr/001-workflow-over-graph.md`。
 
 **逐条降级**
 单条判定失败不拖垮整份报告：失败记进 `failures`，整份标记 `partial`。只有分类、
