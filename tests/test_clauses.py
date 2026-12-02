@@ -155,3 +155,32 @@ def test_labor_sample_splits_into_25_articles():
     assert result.clauses[-1].clause_no == "第二十五条"
     assert all(text[c.start : c.end] == c.text for c in result.clauses)
     assert "甲方（盖章）" not in result.clauses[-1].text
+
+
+def test_unnumbered_long_text_is_chunked_not_truncated():
+    """无编号长文本不能整篇塞进一条：判定提示词有长度上限，尾部会被截掉。"""
+    text = "甲" * 2200 + "尾部标记"
+
+    result = split_clauses(text)
+
+    assert result.method == "single-chunked"
+    assert len(result.clauses) > 1
+    assert result.clauses[-1].text.endswith("尾部标记")
+    assert "".join(clause.text for clause in result.clauses) == text
+    assert all(
+        result.clauses[index].end == result.clauses[index + 1].start
+        for index in range(len(result.clauses) - 1)
+    )
+
+
+def test_single_long_line_inside_numbered_clause_is_hard_split():
+    """整段不换行的条款也要切：只按行切会留下一块永远超长的文本。"""
+    text = "第一条 " + "乙" * 1500 + "\n第二条 短。"
+
+    result = split_clauses(text)
+
+    assert [clause.clause_no for clause in result.clauses] == ["第一条-1", "第一条-2", "第二条"]
+    assert all(len(clause.text) <= 800 for clause in result.clauses)
+    assert "".join(
+        clause.text for clause in result.clauses if clause.clause_no.startswith("第一条")
+    ).startswith("第一条 乙")

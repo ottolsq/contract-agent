@@ -135,6 +135,7 @@ class ReviewReport:
     clauses: list[dict[str, Any]]
     failures: list[dict[str, Any]]
     usage: dict[str, Any]
+    unreviewed: int = 0  # 超出单份上限、没有送审的条款数
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -237,10 +238,21 @@ async def review_events(
         split = split_clauses(text)
         clauses = list(split.clauses)
         method = split.method
+    truncated = 0
     if len(clauses) > max_clauses:
+        truncated = len(clauses) - max_clauses
         clauses = clauses[:max_clauses]
+    detail = f"{len(clauses)} 条（{method}）"
+    if truncated:
+        detail += f"；另有 {truncated} 条超出单份 {max_clauses} 条上限，未送审"
     yield ReviewEvent(
-        "stage", {"name": "split", "detail": f"{len(clauses)} 条（{method}）", "clauses": len(clauses)}
+        "stage",
+        {
+            "name": "split",
+            "detail": detail,
+            "clauses": len(clauses),
+            "unreviewed": truncated,
+        },
     )
 
     if state is None:
@@ -257,12 +269,23 @@ async def review_events(
     payloads: list[dict[str, Any]] = []
     failures: list[dict[str, Any]] = []
     total = len(clauses)
+    # 续跑只复用「同一合同类型下、上次真正判定成功」的结论：失败条款要重判，
+    # 切换审查类型（对内/对外）会让之前的域过滤失效，整份重判。
+    cached_type = (state or {}).get("contract_type")
+    type_changed = bool(cached_type and cached_type != classified.contract_type)
+    if type_changed:
+        state["contract_type"] = classified.contract_type
     for index, clause in enumerate(clauses, 1):
         key = clause_key(clause)
         cached_name = state["index"].get(key)
         cached = store.read_clause(cached_name) if cached_name else None
+        reusable = (
+            cached is not None
+            and not type_changed
+            and cached.get("status") != "failed"
+        )
 
-        if cached is not None:
+        if reusable:
             payload = cached
         else:
             result = await judge_clause(clause, contract_type=classified.contract_type, settings=settings)
@@ -282,7 +305,7 @@ async def review_events(
                 "clause_no": clause.clause_no,
                 "status": payload["status"],
                 "risk_level": payload.get("risk_level"),
-                "cached": cached is not None,
+                "cached": reusable,
             },
         )
 
@@ -290,7 +313,7 @@ async def review_events(
     yield ReviewEvent("stage", {"name": "summarize", "detail": "汇总报告"})
     summary = await _summarize(payloads, settings)
 
-    status = "ok" if not failures else "partial"
+    status = "ok" if not failures and not truncated else "partial"
     report = ReviewReport(
         review_id=review_id,
         contract_hash=digest,
@@ -304,7 +327,9 @@ async def review_events(
             "elapsed_ms": round((time.perf_counter() - started) * 1000),
             "clauses": total,
             "resumed": state is not None,
+            "unreviewed": truncated,
         },
+        unreviewed=truncated,
     )
     yield ReviewEvent("report", {"report": report.to_dict()})
 

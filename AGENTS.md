@@ -6,7 +6,7 @@
 
 ```bash
 uv sync                                                          # 安装依赖（pyproject + uv.lock）
-uv run pytest                                                    # 全量测试（272 用例）
+uv run pytest                                                    # 全量测试（284 用例）
 uv run python scripts/build_index.py --rebuild                   # 构建法条索引（约 30 秒）
 uv run uvicorn contract_agent.main:app --reload --app-dir src    # 启动服务（默认 8000）
 uv run python scripts/evaluate.py --mode retrieval --fail-under 0.6   # 检索门禁
@@ -21,7 +21,7 @@ python check-status.py                                           # 文档数字�
 
 不靠"看起来对了"，每条都能执行：
 
-- **改代码**：`uv run pytest` 必须全绿。当前沙箱环境有 8 个用例因无法创建临时目录而 ERROR，属环境限制；本机应全部通过，**新增失败一律不允许**。
+- **改代码**：`uv run pytest` 必须全绿。当前沙箱环境有 6 个用例因无法创建临时目录而 ERROR，属环境限制；本机应全部通过，**新增失败一律不允许**。
 - **改合同样本或任何文本导入**：先跑
 
   ```bash

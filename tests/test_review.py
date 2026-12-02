@@ -228,3 +228,55 @@ async def test_clause_key_distinguishes_same_number_different_text():
     second = Clause("第一条", "第一条", "第一条 乙方交付。", 0, 5)
 
     assert clause_key(first) != clause_key(second)
+
+
+async def test_truncation_is_reported_not_silent(store, stubs):
+    """超出单份上限的条款必须显式记账：不能审了 80 条却报 ok。"""
+    contract = "\n".join(f"第{i}条 内容{i}。" for i in range(1, 86))
+
+    events = await _collect(store, contract=contract, max_clauses=80)
+
+    report = events[-1].payload["report"]
+    assert report["status"] == "partial"
+    assert report["unreviewed"] == 5
+    assert stubs["judge"] == 80
+    split_stage = [e for e in events if e.kind == "stage" and e.payload.get("unreviewed")]
+    assert split_stage and "未送审" in split_stage[0].payload["detail"]
+
+
+async def test_resume_rejudges_failed_clauses(store, stubs, monkeypatch):
+    """失败结论不能当"已完成"复用：否则重试永远拿不到新结果。"""
+    state = {"first": True}
+
+    async def flaky(clause, *, contract_type="all", settings=None, **kwargs):
+        stubs["judge"] += 1
+        if clause.clause_no == "第二条" and state["first"]:
+            return _failed(clause.clause_no)
+        return _ok(clause.clause_no)
+
+    monkeypatch.setattr(review_module, "judge_clause", flaky)
+
+    first = await _collect(store)
+    assert first[-1].payload["report"]["status"] == "partial"
+
+    state["first"] = False
+    stubs["judge"] = 0
+    second = await _collect(store)
+
+    assert stubs["judge"] == 1  # 只重判失败的那条，其余复用
+    assert second[-1].payload["report"]["status"] == "ok"
+
+
+async def test_resume_rejudges_all_when_contract_type_changes(store, stubs, monkeypatch):
+    """合同类型变了，之前按另一套法域得到的结论不能直接复用。"""
+    await _collect(store)  # external
+
+    async def classify_internal(text, settings, **kwargs):
+        return _classified("internal")
+
+    monkeypatch.setattr(review_module, "classify", classify_internal)
+    stubs["judge"] = 0
+    second = await _collect(store)
+
+    assert stubs["judge"] == 3
+    assert second[-1].payload["report"]["contract_type"] == "internal"

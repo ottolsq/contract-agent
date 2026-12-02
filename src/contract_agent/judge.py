@@ -115,14 +115,43 @@ def _dispatch(
     return tools.get_article(args, settings=settings)
 
 
-def _collect(result: dict[str, Any], seen: set[tuple[str, int]]) -> None:
-    """把本轮工具真实返回过的法条记下来，作为引用白名单。"""
+def _collect(
+    result: dict[str, Any],
+    seen: set[tuple[str, int]],
+    texts: dict[tuple[str, int], str],
+) -> None:
+    """把本轮工具真实返回过的法条记下来，作为引用白名单；同时留下原文供摘录校验。"""
     if result.get("ok") and "results" in result:
         for item in result["results"]:
-            seen.add((item["law"], int(item["article_no"])))
+            key = (item["law"], int(item["article_no"]))
+            seen.add(key)
+            texts[key] = str(item.get("text") or "")
     if result.get("ok") and "article" in result:
         article = result["article"]
-        seen.add((article["law"], int(article["article_no"])))
+        key = (article["law"], int(article["article_no"]))
+        seen.add(key)
+        texts[key] = str(article.get("text") or "")
+
+
+def _normalize_text(value: str) -> str:
+    """去掉所有空白再比较，避免换行、空格导致"明明摘录自原文"被误判。"""
+    return "".join(value.split())
+
+
+def _quote_matches(quote: str, source: str) -> bool:
+    """摘录必须能在法条原文里找到。
+
+    允许模型用 `……` 省略中间部分：按省略号切开后，每一段都要在原文中出现。
+    空摘录不算错（模型可以不摘），但只要写了，就必须真是原文。
+    """
+    quote = _normalize_text(quote)
+    source = _normalize_text(source)
+    if not quote:
+        return True
+    if not source:
+        return False
+    parts = [part for part in re.split(r"…+|\.{3,}|。{3,}", quote) if part]
+    return all(part in source for part in parts)
 
 
 def _render(step: int, tool: str, args: dict[str, Any], result: dict[str, Any]) -> str:
@@ -163,6 +192,7 @@ def _finish(
     result: dict[str, Any],
     whitelist: set[tuple[str, int]],
     aliases: dict[str, str],
+    texts: dict[tuple[str, int], str],
     *,
     steps: int,
     elapsed_ms: int,
@@ -232,6 +262,17 @@ def _finish(
             trace=trace,
         )
 
+    # 白名单只证明"查过这条法条"，不证明摘录真出自原文：模型可能记住条号却自己编引文
+    for item in basis:
+        if not _quote_matches(item.quote, texts.get((item.law, item.article_no), "")):
+            return _failed(
+                clause_no,
+                f"摘录不是《{item.law}》第{item.article_no}条的原文：{item.quote[:30]}",
+                steps=steps,
+                elapsed_ms=elapsed_ms,
+                trace=trace,
+            )
+
     risk = str(result.get("risk_level") or "").strip()
     if risk not in RISK_LEVELS:
         return _failed(
@@ -267,6 +308,7 @@ async def judge_clause(
 
     history: list[str] = []
     whitelist: set[tuple[str, int]] = set()
+    article_texts: dict[tuple[str, int], str] = {}
     trace: list[dict[str, Any]] = []
     started = time.perf_counter()
 
@@ -312,6 +354,7 @@ async def judge_clause(
                 decision.result,
                 whitelist,
                 aliases,
+                article_texts,
                 steps=step,
                 elapsed_ms=elapsed(),
                 trace=trace,
@@ -352,7 +395,7 @@ async def judge_clause(
         )
 
         if result.get("ok"):
-            _collect(result, whitelist)
+            _collect(result, whitelist, article_texts)
             argument_errors = 0
         elif result.get("error") == "invalid_arguments":
             argument_errors += 1

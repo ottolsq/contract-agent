@@ -149,6 +149,27 @@ def test_compare_reports_refuses_different_models():
     assert compare_reports(previous, current)["comparable"] is False
 
 
+def test_compare_reports_refuses_different_hybrid_weight():
+    """权重是实验变量：0.3 与 0.7 的指标差异不能当成同配置回归。"""
+    config = {
+        "dataset": "a",
+        "mode": "retrieval",
+        "top_k": 5,
+        "rank_depth": 20,
+        "embedding_model": "m",
+        "llm_model": "deepseek-chat",
+        "retrieval_mode": "hybrid",
+        "hybrid_bm25_weight": 0.7,
+    }
+    current = {"config": config, "metrics": {}}
+    previous = {
+        "config": {**config, "hybrid_bm25_weight": 0.3},
+        "metrics": {},
+    }
+
+    assert compare_reports(previous, current)["comparable"] is False
+
+
 def test_compare_reports_refuses_mismatched_config():
     current = {
         "config": {

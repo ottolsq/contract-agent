@@ -35,12 +35,12 @@
 | 模型服务不可用或 Key 失效 | 全链路无法演示 | 演示前先跑一次小合同 | 审查返回 503/502 |
 | `temperature=0` 仍非确定 | 指标随运行波动，易被质疑 | 只报区间与样本量，不报单点最优 | 同条款两次结果不同 |
 | README 过长 | 新读者抓不到重点 | 按 docs/ 拆分，不压缩内容 | 校验器长度 WARN |
-| 沙箱限制（无外网、无 tmp_path） | 8 个用例 ERROR、评测需本机跑 | 本机复验并记录 | `check-status.py` 报测试数 -1 |
+| 沙箱限制（无外网、无 tmp_path） | 6 个用例 ERROR、评测需本机跑 | 本机复验并记录 | `check-status.py` 报测试数 -1 |
 
 ### 验收方式
 
 - 文档：`check_docs.py -root contract-agent -config checks-stock.json -stage milestone` 输出 0 FAIL（WARN 允许）
-- 代码：`uv run pytest` 272 个用例，本机全绿
+- 代码：`uv run pytest` 284 个用例，本机全绿
 - 端到端：两份公开示范合同跑完整流程，结果记入外层 `reviews/W4.md`
 
 ## 下一个里程碑

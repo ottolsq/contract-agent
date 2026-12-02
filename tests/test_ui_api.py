@@ -97,6 +97,33 @@ def test_ask_followup_returns_answer():
     assert answer == "因为试用期超限。"
 
 
+def test_ask_followup_strips_clause_text():
+    """追问只发结构化字段：条款原文不随请求重传。"""
+    report = {
+        "clauses": [
+            {
+                "clause_no": "第一条",
+                "text": "RAW-CLAUSE-MARKER",
+                "status": "ok",
+                "risk_level": "high",
+            }
+        ],
+        "failures": [],
+    }
+    captured: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.update(json.loads(request.content))
+        return httpx.Response(200, json={"answer": "ok"})
+
+    api.ask_followup("为什么？", report, client=_client(handler))
+
+    body = json.dumps(captured, ensure_ascii=False)
+    assert "RAW-CLAUSE-MARKER" not in body
+    assert "text" not in captured["report"]["clauses"][0]
+    assert captured["report"]["clauses"][0]["clause_no"] == "第一条"
+
+
 @pytest.mark.parametrize(("status", "hint"), [(422, "不合法"), (503, "模型 Key"), (502, "502")])
 def test_ask_followup_maps_errors(status, hint):
     client = _client(lambda request: httpx.Response(status))

@@ -148,3 +148,30 @@ def test_followup_appends_answer_to_chat(monkeypatch):
 
     assert not at.exception
     assert any("因为试用期超限。" in str(item.value) for item in at.markdown)
+
+
+def test_stream_without_report_is_not_shown_as_complete(monkeypatch):
+    """流提前结束但没有报告时，界面不能显示"完成"。"""
+    at = _run(monkeypatch, events=[{"stage": {"name": "classify", "detail": "external"}}])
+    at.text_area[0].input("第一条 甲方付款。")
+    at.button[0].click().run()
+
+    assert not at.exception
+    assert any("未拿到结果" in str(error.value) for error in at.error)
+    assert at.session_state["report"] is None
+
+
+def test_unreviewed_clauses_produce_warning(monkeypatch):
+    report = {**_report(), "unreviewed": 5}
+    at = _run(
+        monkeypatch,
+        events=[
+            {"stage": {"name": "split", "detail": "80 条；另有 5 条未送审", "unreviewed": 5}},
+            {"report": report},
+        ],
+    )
+    at.text_area[0].input("第一条 甲方付款。")
+    at.button[0].click().run()
+
+    assert not at.exception
+    assert any("未送审" in str(warning.value) for warning in at.warning)

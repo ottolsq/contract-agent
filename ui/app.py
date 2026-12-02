@@ -184,10 +184,13 @@ def main() -> None:
         stage_box = st.empty()
         last_index = 0
         total = 0
+        unreviewed = 0
+        received_report = False
         try:
             for event in stream_review(contract_text, contract_type, base_url=base_url):
                 if "stage" in event:
                     payload = event["stage"]
+                    unreviewed = payload.get("unreviewed") or unreviewed
                     stage_box.caption(f"{payload.get('name')}：{payload.get('detail', '')}")
                 elif "clause" in event:
                     payload = event["clause"]
@@ -200,13 +203,24 @@ def main() -> None:
                         )
                 elif "report" in event:
                     st.session_state["report"] = event["report"]
+                    received_report = True
         except ApiError as exc:
             progress.empty()
             stage_box.empty()
             st.error(str(exc))
             return
+        if not received_report:
+            # 流提前结束但没有最终报告：不能显示"完成"，否则用户会以为审完了
+            progress.empty()
+            stage_box.empty()
+            st.error("审查流在返回报告前结束，未拿到结果。请检查服务日志后重试。")
+            return
         progress.progress(1.0, text="完成")
         stage_box.empty()
+        if unreviewed:
+            st.warning(
+                f"另有 {unreviewed} 条超出单份审查上限，未送审；这些条款不在本次结果里。"
+            )
         st.session_state["contract_text"] = contract_text
 
     report = st.session_state.get("report")

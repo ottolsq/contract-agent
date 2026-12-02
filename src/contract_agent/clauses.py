@@ -104,24 +104,39 @@ def _cut_tail(text: str, tail_start: int) -> int:
 
 
 def _chunk(text: str, start: int, limit: int) -> list[tuple[str, int]]:
-    """超长条款按行贪心切块，返回 (子文本, 子起点)。"""
+    """超长条款按行贪心切块，返回 (子文本, 子起点)。
+
+    单行本身超过 limit 时按字符硬切：合同里存在整段不换行的排版，只按行切会让
+    这一块永远超长，判定提示词随后把它截断，尾部内容就审不到。
+    """
     pieces: list[tuple[str, int]] = []
     buffer: list[str] = []
     buffer_start = start
     offset = start
 
-    for line in text.splitlines(keepends=True):
-        if buffer and sum(len(item) for item in buffer) + len(line) > limit:
+    def flush() -> None:
+        nonlocal buffer
+        if buffer:
             pieces.append(("".join(buffer), buffer_start))
             buffer = []
+
+    for line in text.splitlines(keepends=True):
+        if len(line) > limit:
+            flush()
+            for index in range(0, len(line), limit):
+                pieces.append((line[index : index + limit], offset + index))
+            offset += len(line)
+            buffer_start = offset
+            continue
+        if buffer and sum(len(item) for item in buffer) + len(line) > limit:
+            flush()
             buffer_start = offset
         if not buffer:
             buffer_start = offset
         buffer.append(line)
         offset += len(line)
 
-    if buffer:
-        pieces.append(("".join(buffer), buffer_start))
+    flush()
     return pieces
 
 
@@ -145,10 +160,29 @@ def split_clauses(text: str, *, max_chars: int = MAX_CLAUSE_CHARS) -> SplitResul
     if not spans:
         body = source.strip()
         offset = source.index(body)
-        return SplitResult(
-            clauses=(Clause("全文", "全文", body, offset, offset + len(body)),),
-            method="single",
-        )
+        # 无编号合同也按长度切块：判定提示词对单条有长度上限，整篇塞进去会被截断，
+        # 尾部内容就永远审不到。切成 "全文-1/2/…" 保证每个字符都在某一块里。
+        if len(body) <= max_chars:
+            return SplitResult(
+                clauses=(Clause("全文", "全文", body, offset, offset + len(body)),),
+                method="single",
+            )
+        pieces: list[Clause] = []
+        for index, (piece, piece_start) in enumerate(_chunk(body, offset, max_chars), 1):
+            chunk_text = piece.strip()
+            if not chunk_text:
+                continue
+            chunk_offset = source.index(chunk_text, piece_start)
+            pieces.append(
+                Clause(
+                    clause_no=f"全文-{index}",
+                    raw_no="全文",
+                    text=chunk_text,
+                    start=chunk_offset,
+                    end=chunk_offset + len(chunk_text),
+                )
+            )
+        return SplitResult(clauses=tuple(pieces), method="single-chunked")
 
     boundaries = [start for _, start in spans]
     tail_limit = _cut_tail(source, boundaries[-1])

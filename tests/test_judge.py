@@ -59,7 +59,7 @@ def final_step(basis=None, status="ok", risk="medium", law=LAW, no=24):
             "result": {
                 "clause_no": "第二十四条",
                 "risk_level": risk,
-                "basis_articles": basis if basis is not None else [{"law": law, "article_no": no, "quote": "摘录"}],
+                "basis_articles": basis if basis is not None else [{"law": law, "article_no": no, "quote": "正文"}],
                 "reasoning": "理由",
                 "suggestion": "建议",
                 "status": status,
@@ -148,7 +148,7 @@ async def test_missing_status_is_derived_when_basis_present(monkeypatch):
             "result": {
                 "clause_no": "第二十四条",
                 "risk_level": "high",
-                "basis_articles": [{"law": LAW, "article_no": 24, "quote": "摘录"}],
+                "basis_articles": [{"law": LAW, "article_no": 24, "quote": "正文"}],
                 "reasoning": "理由",
                 "suggestion": "建议",
             },
@@ -194,7 +194,7 @@ async def test_unknown_status_value_still_fails(monkeypatch):
                 "clause_no": "第二十四条",
                 "status": "done",
                 "risk_level": "high",
-                "basis_articles": [{"law": LAW, "article_no": 24, "quote": "摘录"}],
+                "basis_articles": [{"law": LAW, "article_no": 24, "quote": "正文"}],
             },
         },
         ensure_ascii=False,
@@ -205,6 +205,75 @@ async def test_unknown_status_value_still_fails(monkeypatch):
 
     assert result.status == "failed"
     assert "status 非法" in result.failure_reason
+
+
+async def test_quote_must_come_from_the_article_text(monkeypatch):
+    """白名单只证明查过这条法条；摘录是模型自己编的，仍要判死。"""
+    invented = json.dumps(
+        {
+            "action": "final",
+            "result": {
+                "clause_no": "第二十四条",
+                "status": "ok",
+                "risk_level": "medium",
+                "basis_articles": [{"law": LAW, "article_no": 24, "quote": "INVENTED-QUOTE"}],
+                "reasoning": "理由",
+                "suggestion": "建议",
+            },
+        },
+        ensure_ascii=False,
+    )
+    scripted(monkeypatch, [tool_step(), invented])
+
+    result = await judge.judge_clause(CLAUSE, contract_type="internal", settings=_settings())
+
+    assert result.status == "failed"
+    assert "摘录不是" in result.failure_reason
+
+
+async def test_quote_with_ellipsis_is_accepted_when_parts_exist(monkeypatch):
+    """模型用省略号跳过大段原文时可以接受，但每一段都必须能在原文里找到。"""
+    quoted = json.dumps(
+        {
+            "action": "final",
+            "result": {
+                "clause_no": "第二十四条",
+                "status": "ok",
+                "risk_level": "medium",
+                "basis_articles": [{"law": LAW, "article_no": 24, "quote": "正……文"}],
+                "reasoning": "理由",
+                "suggestion": "建议",
+            },
+        },
+        ensure_ascii=False,
+    )
+    scripted(monkeypatch, [tool_step(), quoted])
+
+    result = await judge.judge_clause(CLAUSE, contract_type="internal", settings=_settings())
+
+    assert result.status == "ok"
+
+
+async def test_quote_mismatch_message_does_not_leak_quote(monkeypatch):
+    """失败原因只报前 30 字，不把编造的长引文整段回灌。"""
+    long_quote = "编" * 200
+    payload = json.dumps(
+        {
+            "action": "final",
+            "result": {
+                "clause_no": "第二十四条",
+                "status": "ok",
+                "risk_level": "medium",
+                "basis_articles": [{"law": LAW, "article_no": 24, "quote": long_quote}],
+            },
+        },
+        ensure_ascii=False,
+    )
+    scripted(monkeypatch, [tool_step(), payload])
+
+    result = await judge.judge_clause(CLAUSE, contract_type="internal", settings=_settings())
+
+    assert len(result.failure_reason) < 120
 
 
 async def test_invalid_risk_level_is_rejected(monkeypatch):

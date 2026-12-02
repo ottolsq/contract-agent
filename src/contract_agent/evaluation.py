@@ -21,6 +21,8 @@ CONFIG_KEYS = (
     "llm_model",
     # 检索模式进入配置键：dense 与 hybrid 的 Recall 不可直接互相比较
     "retrieval_mode",
+    # 混合检索权重同理：0.3 与 0.7 是两次不同的实验，不能当同配置回归
+    "hybrid_bm25_weight",
 )
 
 

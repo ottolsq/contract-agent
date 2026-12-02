@@ -14,53 +14,53 @@ from contract_agent.config import Settings
 from contract_agent.laws import Article
 
 
-def _make_index(path: Path, metadata: dict) -> None:
-    client = chromadb.PersistentClient(path=str(path))
-    collection = client.get_or_create_collection(
-        name=vectorstore.COLLECTION_NAME,
-        metadata=metadata,
-        embedding_function=None,
-    )
-    collection.add(
-        ids=["L#1"],
-        embeddings=[[0.0, 0.0, 0.0]],
-        documents=["条文"],
-        metadatas=[
-            {
-                "law": "L",
-                "article": "第一条",
-                "article_no": 1,
-                "chapter": "",
-                "domain": "labor",
-                "source": "s",
-            }
-        ],
-    )
+class _FakeCollection:
+    def __init__(self, metadata: dict, count: int) -> None:
+        self.metadata = metadata
+        self._count = count
+
+    def count(self) -> int:
+        return self._count
 
 
-def test_model_mismatch_raises_on_collection_access(tmp_path, monkeypatch):
-    monkeypatch.setattr(vectorstore, "dimension", lambda *args, **kwargs: 512)
-    _make_index(
-        tmp_path,
-        {
-            "hnsw:space": "cosine",
-            vectorstore.META_MODEL: "some-other-model",
-            vectorstore.META_DIM: 3,
-        },
-    )
+def _patch_client(monkeypatch, collection: _FakeCollection) -> None:
+    """注入假客户端：这两条测的是我们的元数据校验，不需要真实数据库文件。
+
+    真实 Chroma 会去写 `~/.cache/chroma` 并建 sqlite 文件，在只读用户目录或受限
+    沙箱里会直接失败，导致测试从未真正执行到断言。
+    """
+
+    class FakeClient:
+        def get_or_create_collection(self, **kwargs):
+            return collection
+
+    monkeypatch.setattr(chromadb, "PersistentClient", lambda **kwargs: FakeClient())
     vectorstore._collection.cache_clear()
 
-    settings = Settings(_env_file=None, chroma_dir=str(tmp_path))
+
+def test_model_mismatch_raises_on_collection_access(monkeypatch):
+    monkeypatch.setattr(vectorstore, "dimension", lambda *args, **kwargs: 512)
+    _patch_client(
+        monkeypatch,
+        _FakeCollection(
+            {
+                "hnsw:space": "cosine",
+                vectorstore.META_MODEL: "some-other-model",
+                vectorstore.META_DIM: 3,
+            },
+            count=1,
+        ),
+    )
+    settings = Settings(_env_file=None, chroma_dir="unused-chroma")
 
     with pytest.raises(RuntimeError, match="重建索引"):
         vectorstore.get_collection(settings)
 
 
-def test_empty_index_skips_model_check(tmp_path, monkeypatch):
+def test_empty_index_skips_model_check(monkeypatch):
     monkeypatch.setattr(vectorstore, "dimension", lambda *args, **kwargs: 512)
-    vectorstore._collection.cache_clear()
-
-    settings = Settings(_env_file=None, chroma_dir=str(tmp_path))
+    _patch_client(monkeypatch, _FakeCollection({}, count=0))
+    settings = Settings(_env_file=None, chroma_dir="unused-chroma")
 
     # 空库不校验，允许首次建库；不应抛错
     assert vectorstore.count(settings) == 0

@@ -18,6 +18,30 @@ REVIEW_TIMEOUT = 900.0
 FOLLOWUP_TIMEOUT = 120.0
 DONE = "[DONE]"
 
+# 追问只发送结构化字段，条款原文（text）留在本地，不随请求重传。
+FOLLOWUP_CLAUSE_KEYS = (
+    "clause_no",
+    "status",
+    "risk_level",
+    "basis",
+    "reasoning",
+    "suggestion",
+    "failure_reason",
+)
+
+
+def followup_report(report: dict[str, Any]) -> dict[str, Any]:
+    """裁掉条款原文，只保留追问需要的结构化结果。"""
+    return {
+        "contract_type": report.get("contract_type"),
+        "summary": report.get("summary") or {},
+        "failures": report.get("failures") or [],
+        "clauses": [
+            {key: clause.get(key) for key in FOLLOWUP_CLAUSE_KEYS}
+            for clause in report.get("clauses") or []
+        ],
+    }
+
 
 class ApiError(RuntimeError):
     """服务端返回错误或连接失败。界面据此展示可操作的提示。"""
@@ -91,7 +115,7 @@ def ask_followup(
     try:
         response = client.post(
             f"{base_url.rstrip('/')}/api/followup",
-            json={"question": question, "report": report},
+            json={"question": question, "report": followup_report(report)},
         )
         if response.status_code == 503:
             raise ApiError("服务未配置模型 Key")
