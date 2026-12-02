@@ -141,3 +141,53 @@ def test_unopenable_chroma_reports_path_and_hint(monkeypatch):
     message = str(excinfo.value)
     assert "unwritable-chroma" in message
     assert "build_index.py --rebuild" in message
+
+
+def test_diagnose_dir_reports_each_layer():
+    directory = Path.cwd()
+    findings = vectorstore.diagnose_dir(str(directory))
+    if "目录不可写" in findings:
+        pytest.skip("当前环境工作目录不可写")
+    assert "目录可写" in findings
+    assert "标准库 sqlite 可建库" in findings
+
+
+def test_chroma_failure_hints_at_lock_or_sandbox(monkeypatch):
+    """目录和标准库 sqlite 都正常时，提示问题在 Chroma 依赖的锁定/WAL 层。"""
+
+    def boom(**kwargs):
+        raise RuntimeError("code: 14")
+
+    monkeypatch.setattr(chromadb, "PersistentClient", boom)
+    monkeypatch.setattr(
+        vectorstore, "diagnose_dir", lambda path: ["目录可写", "标准库 sqlite 可建库"]
+    )
+    vectorstore._collection.cache_clear()
+    settings = Settings(_env_file=None, chroma_dir="some-chroma")
+
+    with pytest.raises(RuntimeError) as excinfo:
+        vectorstore.get_collection(settings)
+
+    message = str(excinfo.value)
+    assert "锁定/WAL" in message
+    assert "some-chroma" in message
+
+
+def test_chroma_failure_names_the_failing_layer(monkeypatch):
+    def boom(**kwargs):
+        raise RuntimeError("code: 14")
+
+    monkeypatch.setattr(chromadb, "PersistentClient", boom)
+    monkeypatch.setattr(
+        vectorstore,
+        "diagnose_dir",
+        lambda path: ["目录不可写：PermissionError"],
+    )
+    vectorstore._collection.cache_clear()
+    settings = Settings(_env_file=None, chroma_dir="some-chroma")
+
+    with pytest.raises(RuntimeError) as excinfo:
+        vectorstore.get_collection(settings)
+
+    assert "目录不可写" in str(excinfo.value)
+    assert "先解决上面这一层" in str(excinfo.value)

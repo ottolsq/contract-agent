@@ -9,9 +9,12 @@
 
 from __future__ import annotations
 
+import sqlite3
+import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from .config import Settings, get_settings
@@ -22,6 +25,43 @@ COLLECTION_NAME = "laws"
 META_MODEL = "embedding_model"
 META_DIM = "embedding_dim"
 BATCH_SIZE = 500
+
+
+def diagnose_dir(path: str) -> list[str]:
+    """逐层检查目录能不能被 Chroma 用起来，返回可读的检查结果。
+
+    Chroma 打不开 sqlite 时只报 `code: 14`，不带路径也不说哪一层失败。
+    这里把"目录能否写文件"和"标准库 sqlite 能否建库"分开测，
+    好让调用方知道是权限问题、文件系统问题，还是 Chroma 依赖的锁定/WAL 被拦。
+    """
+    target = Path(path)
+    findings: list[str] = []
+    if not target.exists():
+        findings.append(f"目录不存在：{path}")
+        return findings
+    probe = target / f".dsh-write-probe-{uuid.uuid4().hex[:8]}"
+    try:
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        findings.append("目录可写")
+    except OSError as exc:
+        findings.append(f"目录不可写：{type(exc).__name__}")
+        return findings
+
+    db_path = target / f".dsh-sqlite-probe-{uuid.uuid4().hex[:8]}.sqlite3"
+    try:
+        with sqlite3.connect(db_path) as conn:
+            conn.execute("CREATE TABLE probe (x INTEGER)")
+            conn.commit()
+        findings.append("标准库 sqlite 可建库")
+    except sqlite3.Error as exc:
+        findings.append(f"标准库 sqlite 建库失败：{type(exc).__name__}")
+    finally:
+        try:
+            db_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+    return findings
 
 
 @dataclass(frozen=True)
@@ -56,10 +96,17 @@ def _collection(chroma_dir: str, model_name: str):
             embedding_function=None,
         )
     except Exception as exc:  # noqa: BLE001 - 转成带路径的可操作提示
-        # Chroma 打不开 sqlite 时只抛 "code: 14"，不说是哪个目录、也不说怎么办
+        findings = "；".join(diagnose_dir(chroma_dir))
+        hint = (
+            "目录与标准库 sqlite 都正常，说明 Chroma 依赖的 SQLite 锁定/WAL 或文件映射被拦截"
+            "（常见于受限沙箱、杀软、网络盘）。"
+            if findings.endswith("标准库 sqlite 可建库")
+            else "先解决上面这一层的问题。"
+        )
         raise RuntimeError(
             f"无法打开向量库目录 {chroma_dir}（{type(exc).__name__}）。"
-            "请确认该目录可写、未被其他进程占用，然后重跑 `scripts/build_index.py --rebuild`。"
+            f"检查结果：{findings}。{hint}"
+            "也可以换一个本地可写目录后重跑 `scripts/build_index.py --rebuild`。"
         ) from exc
     # 每次取得集成都校验一次（空库不校验，用于首次建库）
     if collection.count() > 0:

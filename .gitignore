@@ -49,3 +49,6 @@ docs/demo-script.md
 
 # Streamlit 用户级配置的替代位置（沙箱无法写 ~/.streamlit 时用）
 .streamlit-home/
+
+# 本地探针输出（不属于项目）
+/temp/
