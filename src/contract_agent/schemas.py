@@ -59,4 +59,12 @@ class FollowupRequest(BaseModel):
         clauses = value.get("clauses")
         if not isinstance(clauses, list) or not clauses:
             raise ValueError("report.clauses 必须是非空数组")
+        # 服务端主动丢弃条款原文：客户端即使照抄整份报告，原文也不会进入追问流程，
+        # 更不会到模型提示词里。只保留追问需要的结构化字段。
+        value = dict(value)
+        value["clauses"] = [
+            {key: item for key, item in clause.items() if key != "text"}
+            for clause in clauses
+            if isinstance(clause, dict)
+        ]
         return value

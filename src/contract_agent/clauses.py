@@ -222,4 +222,19 @@ def split_clauses(text: str, *, max_chars: int = MAX_CLAUSE_CHARS) -> SplitResul
 
     if not clauses:
         raise ValueError("合同文本不能为空")
+
+    # 第一条之前的抬头、双方信息、前言也是合同内容：直接丢掉等于这部分永远不送审。
+    # 挂到第一条上一起审，既不改变条款数量，也不破坏 offset 连续性。
+    preamble = source[: boundaries[0]].strip()
+    if preamble:
+        first = clauses[0]
+        start = source.index(preamble)
+        clauses[0] = Clause(
+            clause_no=first.clause_no,
+            raw_no=first.raw_no,
+            text=source[start : first.end],
+            start=start,
+            end=first.end,
+        )
+
     return SplitResult(clauses=tuple(clauses), method=method)

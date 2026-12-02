@@ -184,3 +184,14 @@ def test_single_long_line_inside_numbered_clause_is_hard_split():
     assert "".join(
         clause.text for clause in result.clauses if clause.clause_no.startswith("第一条")
     ).startswith("第一条 乙")
+
+
+def test_preamble_before_first_clause_is_kept():
+    """第一条之前的抬头与双方信息也是合同内容，不能直接丢弃。"""
+    text = "合同编号：A-1\n甲方：甲公司\n第一条 甲。\n第二条 乙。\n第三条 丙。"
+
+    result = split_clauses(text)
+
+    assert len(result.clauses) == 3
+    assert "合同编号：A-1" in result.clauses[0].text
+    assert result.clauses[0].start == 0

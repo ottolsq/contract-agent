@@ -161,7 +161,7 @@ curl -N -X POST http://127.0.0.1:8000/api/ask/stream \
 
 请求体：`{"contract_text": "...", "contract_type": "auto" | "internal" | "external"}`。`auto` 走分类器，显式给出类型则跳过分类，用于复现与评测。单条判定失败不影响其余条款，整份报告标记 `partial`。
 
-`/api/followup` 是追问接口：请求体 `{"question": "...", "report": {...}}`，`report` 就是上一次 `/api/review/stream` 里 `report` 事件的内容。**服务端只把结构化结果拼进提示词，不接收也不使用合同原文**——多轮里重复传原文既费 token，也会把上下文挤爆；追问需要的"哪一条、什么风险、依据哪条法条、当时理由"在结果里已经全有了。`tests/test_followup.py` 有一条断言守着这个边界。
+`/api/followup` 是追问接口：请求体 `{"question": "...", "report": {...}}`，`report` 取上一次 `/api/review/stream` 里 `report` 事件的内容即可——**服务端会先丢弃报告里的 `text` 字段**，再拼提示词。所以无论客户端传的是裁剪过的还是整份报告，进入追问流程的只有条款号、风险等级、法条依据、理由与建议：多轮里重复传原文既费 token，也会把上下文挤爆；追问需要的"哪一条、什么风险、依据哪条法条、当时理由"在结果里已经全有了。`tests/test_followup.py` 与 `tests/test_followup_api.py` 各有一条断言守着这个边界。
 
 > **PowerShell 用户注意**：PowerShell 里 `curl` 是 `Invoke-WebRequest` 的别名，不支持 `-H` / `-d`。请显式使用 `curl.exe`，并把 JSON 写入文件，避免引号被 PowerShell 处理掉：
 
@@ -398,7 +398,7 @@ uv run python scripts/build_index.py --rebuild
 uv run pytest
 ```
 
-284 个用例，分二十三类：
+289 个用例，分二十三类：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性——v1 冻结为 30 条；v2 为 100 条且**完整包含 v1 未漂移**、`source` 标注 30/70、领域分布、期望法条存在性

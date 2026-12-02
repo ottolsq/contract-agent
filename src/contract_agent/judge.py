@@ -33,6 +33,10 @@ MAX_STEPS = 6
 DEADLINE_SECONDS = 120.0
 RISK_LEVELS = ("high", "medium", "low", "none")
 STATUSES = ("ok", "insufficient_evidence")
+
+# 判定规则版本：白名单、摘录校验、DoD 等规则变化时递增。
+# 断点续跑只复用同版本的结果，否则升级后旧缓存会绕过新校验。
+RULES_VERSION = 2
 TOOLS = ("search_law", "get_article")
 
 _JSON_RE = re.compile(r"\{.*\}", re.DOTALL)

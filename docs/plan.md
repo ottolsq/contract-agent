@@ -40,7 +40,7 @@
 ### 验收方式
 
 - 文档：`check_docs.py -root contract-agent -config checks-stock.json -stage milestone` 输出 0 FAIL（WARN 允许）
-- 代码：`uv run pytest` 284 个用例，本机全绿
+- 代码：`uv run pytest` 289 个用例，本机全绿
 - 端到端：两份公开示范合同跑完整流程，结果记入外层 `reviews/W4.md`
 
 ## 下一个里程碑

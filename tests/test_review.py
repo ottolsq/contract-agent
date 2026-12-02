@@ -280,3 +280,59 @@ async def test_resume_rejudges_all_when_contract_type_changes(store, stubs, monk
 
     assert stubs["judge"] == 3
     assert second[-1].payload["report"]["contract_type"] == "internal"
+
+
+async def test_unreviewed_survives_resume(store, stubs):
+    """续跑不能把"截断过的 80 条"当成全貌，否则重审会丢掉未送审标记。"""
+    contract = "\n".join(f"第{i}条 内容{i}。" for i in range(1, 82))
+
+    first = await _collect(store, contract=contract, max_clauses=80)
+    first_report = first[-1].payload["report"]
+    assert (first_report["status"], first_report["unreviewed"]) == ("partial", 1)
+
+    second = await _collect(store, contract=contract, max_clauses=80)
+    second_report = second[-1].payload["report"]
+    assert (second_report["status"], second_report["unreviewed"]) == ("partial", 1)
+
+
+async def test_resume_after_type_change_and_interrupt_has_no_mixed_results(store, stubs, monkeypatch):
+    """换类型后中断：已写下的旧类型结论不能在新类型续跑里被复用。"""
+    await _collect(store)  # external，三条全部缓存
+
+    async def classify_internal(text, settings, **kwargs):
+        return _classified("internal")
+
+    class Boom(RuntimeError):
+        pass
+
+    async def explode(clause, *, contract_type="all", settings=None, **kwargs):
+        raise Boom("中断")
+
+    monkeypatch.setattr(review_module, "classify", classify_internal)
+    monkeypatch.setattr(review_module, "judge_clause", explode)
+    with pytest.raises(Boom):
+        await _collect(store)
+
+    judged: list[str] = []
+
+    async def record(clause, *, contract_type="all", settings=None, **kwargs):
+        judged.append(contract_type)
+        return _ok(clause.clause_no)
+
+    monkeypatch.setattr(review_module, "judge_clause", record)
+    second = await _collect(store)
+
+    assert judged == ["internal", "internal", "internal"]
+    assert second[-1].payload["report"]["contract_type"] == "internal"
+
+
+async def test_old_cache_without_rules_version_is_rejudged(store, stubs):
+    """升级判定规则后，旧缓存不能绕过新校验。"""
+    await _collect(store)
+    for name, payload in store.files.items():
+        payload.pop("rules_version", None)
+
+    stubs["judge"] = 0
+    await _collect(store)
+
+    assert stubs["judge"] == 3

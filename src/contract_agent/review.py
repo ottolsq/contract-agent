@@ -30,7 +30,7 @@ from . import judge as judge_module
 from .classify import ClassifyResult, classify
 from .clauses import Clause, split_clauses
 from .config import Settings, get_settings
-from .judge import JudgeResult, judge_clause
+from .judge import RULES_VERSION, JudgeResult, judge_clause
 from .prompts import build_summary_messages
 from .llm import complete
 
@@ -121,6 +121,7 @@ def clause_key(clause: Clause) -> str:
 def _clause_payload(clause: Clause, result: JudgeResult) -> dict[str, Any]:
     payload = asdict(result)
     payload["text"] = clause.text
+    payload["rules_version"] = RULES_VERSION
     return payload
 
 
@@ -221,9 +222,9 @@ async def review_events(
 
     # 2. 条款拆分
     yield ReviewEvent("stage", {"name": "split", "detail": "拆分条款"})
-    clauses: list[Clause]
+    all_clauses: list[Clause]
     if state and state.get("clauses"):
-        clauses = [
+        all_clauses = [
             Clause(
                 clause_no=item["clause_no"],
                 raw_no=item["raw_no"],
@@ -236,12 +237,12 @@ async def review_events(
         method = state.get("split_method", "cached")
     else:
         split = split_clauses(text)
-        clauses = list(split.clauses)
+        all_clauses = list(split.clauses)
         method = split.method
-    truncated = 0
-    if len(clauses) > max_clauses:
-        truncated = len(clauses) - max_clauses
-        clauses = clauses[:max_clauses]
+    # 截断只影响本轮送审范围，不影响持久化的拆分结果：否则续跑时会把
+    # "80 条"当成全貌，漏掉的条款再也算不回来
+    truncated = max(0, len(all_clauses) - max_clauses)
+    clauses = all_clauses[:max_clauses]
     detail = f"{len(clauses)} 条（{method}）"
     if truncated:
         detail += f"；另有 {truncated} 条超出单份 {max_clauses} 条上限，未送审"
@@ -261,7 +262,7 @@ async def review_events(
             "review_id": review_id,
             "contract_type": classified.contract_type,
             "split_method": method,
-            "clauses": [asdict(clause) for clause in clauses],
+            "clauses": [asdict(clause) for clause in all_clauses],
             "index": {},
         }
 
@@ -269,12 +270,15 @@ async def review_events(
     payloads: list[dict[str, Any]] = []
     failures: list[dict[str, Any]] = []
     total = len(clauses)
-    # 续跑只复用「同一合同类型下、上次真正判定成功」的结论：失败条款要重判，
-    # 切换审查类型（对内/对外）会让之前的域过滤失效，整份重判。
+    # 续跑只复用「同一合同类型下、同一判定规则版本、上次真正判定成功」的结论：
+    # 失败条款要重判；切换审查类型会让之前的域过滤失效，整份重判。
     cached_type = (state or {}).get("contract_type")
     type_changed = bool(cached_type and cached_type != classified.contract_type)
     if type_changed:
+        # 只改类型不清索引的话，中断后续跑会把「对外」的旧结论当成本类型结果复用
         state["contract_type"] = classified.contract_type
+        state["index"] = {}
+        store.save(state)
     for index, clause in enumerate(clauses, 1):
         key = clause_key(clause)
         cached_name = state["index"].get(key)
@@ -283,6 +287,7 @@ async def review_events(
             cached is not None
             and not type_changed
             and cached.get("status") != "failed"
+            and cached.get("rules_version") == RULES_VERSION
         )
 
         if reusable:

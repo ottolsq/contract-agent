@@ -100,3 +100,28 @@ async def test_invalid_payload_is_rejected(payload):
         response = await client.post("/api/followup", json=payload)
 
     assert response.status_code == 422
+
+
+async def test_server_strips_clause_text(monkeypatch):
+    """服务端自己丢弃条款原文：调用方照抄整份报告也进不了追问流程。"""
+    import json as jsonlib
+
+    captured = {}
+
+    async def capture(question, report, settings):
+        captured["report"] = report
+        return "ok"
+
+    monkeypatch.setattr(main, "answer_followup", capture)
+    report = {
+        "clauses": [
+            {"clause_no": "第一条", "text": "RAW-MARKER", "status": "ok", "risk_level": "high"}
+        ],
+        "failures": [],
+    }
+
+    response = await _post({"question": "为什么？", "report": report})
+
+    assert response.status_code == 200
+    assert "RAW-MARKER" not in jsonlib.dumps(captured["report"], ensure_ascii=False)
+    assert "text" not in captured["report"]["clauses"][0]
