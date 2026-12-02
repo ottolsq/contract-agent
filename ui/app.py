@@ -38,8 +38,11 @@ CSS = """
     --paper:#F7F6F2; --ink:#1C1C1A; --seal:#9E2B25; --rule:#D9D5CA; --mute:#6B675E;
   }
   .stApp { background: var(--paper); }
+  /* 默认的 header 占位与 6rem 顶部内边距让首屏空掉一大块 */
+  header[data-testid="stHeader"] { display: none; }
+  .block-container { padding-top: 2.2rem !important; padding-bottom: 3rem !important; }
   html, body, [class*="css"] { color: var(--ink); }
-  h1, h2, h3 { font-family: "Songti SC","SimSun","Noto Serif CJK SC",serif; letter-spacing: .02em; }
+  h1, h2, h3 { font-family: "Songti SC","SimSun","Noto Serif CJK SC",serif !important; letter-spacing: .02em; }
   h1 { font-size: 1.9rem; margin-bottom: .2rem; }
   .sub { color: var(--mute); font-size: .9rem; margin-bottom: 1.2rem; }
   .metric-line { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
@@ -121,7 +124,10 @@ def _render_report(report: dict[str, Any]) -> None:
     )
 
     if summary.get("text"):
-        st.markdown(f"**整体结论**　{summary['text']}")
+        text = summary["text"]
+        # 摘要本身常以"整体结论："开头，再加标签就会出现两次
+        prefix = "" if text.lstrip().startswith("整体结论") else "**整体结论**　"
+        st.markdown(f"{prefix}{text}")
 
     for item in clauses:
         if item.get("status") != "failed":
@@ -141,7 +147,8 @@ def _init_state() -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="合同审查", page_icon="📄", layout="wide")
+    # 居中版心：wide 会把法条理由拉到 1400px 宽，一行 130+ 字，读不下去
+    st.set_page_config(page_title="合同审查", page_icon="📄", layout="centered")
     _fragment(CSS)
     _init_state()
 

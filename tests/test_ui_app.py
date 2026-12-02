@@ -175,3 +175,28 @@ def test_unreviewed_clauses_produce_warning(monkeypatch):
 
     assert not at.exception
     assert any("未送审" in str(warning.value) for warning in at.warning)
+
+
+def test_theme_is_pinned_light():
+    """主题必须钉死为浅色：跟随系统暗色会让纸色底上的文字控件看不清。"""
+    import tomllib
+
+    config = tomllib.loads(Path(".streamlit/config.toml").read_text(encoding="utf-8"))
+
+    assert config["theme"]["base"] == "light"
+    assert config["theme"]["backgroundColor"].upper() == "#F7F6F2"
+
+
+def test_summary_label_is_not_duplicated(monkeypatch):
+    """摘要本身常以"整体结论"开头，界面不能再加一次标签。"""
+    report = {
+        **_report(),
+        "summary": {"text": "整体结论：第一条风险最高。", "counts": {"high": 1}},
+    }
+    at = _run(monkeypatch, events=[{"report": report}])
+    at.text_area[0].input("第一条 甲方付款。")
+    at.button[0].click().run()
+
+    html = " ".join(str(item.value) for item in at.markdown)
+    assert "整体结论　整体结论" not in html
+    assert html.count("整体结论") == 1

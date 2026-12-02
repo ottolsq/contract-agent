@@ -8,3 +8,12 @@ gatherUsageStats = false
 
 [client]
 toolbarMode = "minimal"
+
+# 主题显式钉死为浅色：默认会跟随系统 prefers-color-scheme，
+# 暗色系统下页面变成"纸色底 + 深色文字控件"，标签和 textarea 都看不清。
+[theme]
+base = "light"
+backgroundColor = "#F7F6F2"
+secondaryBackgroundColor = "#EFEDE6"
+textColor = "#1C1C1A"
+primaryColor = "#9E2B25"
