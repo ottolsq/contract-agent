@@ -44,16 +44,23 @@ def _article_id(article: Article) -> str:
 def _collection(chroma_dir: str, model_name: str):
     import chromadb  # 惰性导入，避免 import main 时就加载向量库
 
-    client = chromadb.PersistentClient(path=chroma_dir)
-    collection = client.get_or_create_collection(
-        name=COLLECTION_NAME,
-        metadata={
-            "hnsw:space": "cosine",
-            META_MODEL: model_name,
-            META_DIM: dimension(model_name),
-        },
-        embedding_function=None,
-    )
+    try:
+        client = chromadb.PersistentClient(path=chroma_dir)
+        collection = client.get_or_create_collection(
+            name=COLLECTION_NAME,
+            metadata={
+                "hnsw:space": "cosine",
+                META_MODEL: model_name,
+                META_DIM: dimension(model_name),
+            },
+            embedding_function=None,
+        )
+    except Exception as exc:  # noqa: BLE001 - 转成带路径的可操作提示
+        # Chroma 打不开 sqlite 时只抛 "code: 14"，不说是哪个目录、也不说怎么办
+        raise RuntimeError(
+            f"无法打开向量库目录 {chroma_dir}（{type(exc).__name__}）。"
+            "请确认该目录可写、未被其他进程占用，然后重跑 `scripts/build_index.py --rebuild`。"
+        ) from exc
     # 每次取得集成都校验一次（空库不校验，用于首次建库）
     if collection.count() > 0:
         _ensure_model_matches(collection, model_name)

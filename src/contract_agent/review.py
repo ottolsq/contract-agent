@@ -125,6 +125,16 @@ def _clause_payload(clause: Clause, result: JudgeResult) -> dict[str, Any]:
     return payload
 
 
+def _same_split(stored: list[dict[str, Any]], current: list[Clause]) -> bool:
+    """断点里存的拆分是否与当前口径一致（编号与正文都相同）。"""
+    if len(stored) != len(current):
+        return False
+    return all(
+        item.get("clause_no") == clause.clause_no and item.get("text") == clause.text
+        for item, clause in zip(stored, current)
+    )
+
+
 @dataclass
 class ReviewReport:
     review_id: str
@@ -222,23 +232,12 @@ async def review_events(
 
     # 2. 条款拆分
     yield ReviewEvent("stage", {"name": "split", "detail": "拆分条款"})
-    all_clauses: list[Clause]
-    if state and state.get("clauses"):
-        all_clauses = [
-            Clause(
-                clause_no=item["clause_no"],
-                raw_no=item["raw_no"],
-                text=item["text"],
-                start=item["start"],
-                end=item["end"],
-            )
-            for item in state["clauses"]
-        ]
-        method = state.get("split_method", "cached")
-    else:
-        split = split_clauses(text)
-        all_clauses = list(split.clauses)
-        method = split.method
+    # 拆分永远以合同正文为准，不信任断点里存的条款列表：
+    # 旧版本可能存的是截断后的子集，或缺少前言/长行切分的旧口径。
+    # 拆分是纯本地计算（毫秒级），重算比"猜断点是否可信"便宜。
+    split = split_clauses(text)
+    all_clauses: list[Clause] = list(split.clauses)
+    method = split.method
     # 截断只影响本轮送审范围，不影响持久化的拆分结果：否则续跑时会把
     # "80 条"当成全貌，漏掉的条款再也算不回来
     truncated = max(0, len(all_clauses) - max_clauses)
@@ -265,6 +264,12 @@ async def review_events(
             "clauses": [asdict(clause) for clause in all_clauses],
             "index": {},
         }
+    elif not _same_split(state.get("clauses") or [], all_clauses):
+        # 断点里的拆分与当前口径不一致（旧版本截断过、或缺少前言）：换成当前拆分。
+        # 索引保留——条款 key 由编号+正文 hash 组成，正文没变的条款仍能命中缓存。
+        state["clauses"] = [asdict(clause) for clause in all_clauses]
+        state["split_method"] = method
+        store.save(state)
 
     # 3. 逐条判定
     payloads: list[dict[str, Any]] = []

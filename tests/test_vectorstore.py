@@ -123,3 +123,21 @@ def test_dedupe_keeps_first_occurrence():
     result = module.dedupe([first, duplicate, second])
 
     assert [item.text for item in result] == ["a", "c"]
+
+
+def test_unopenable_chroma_reports_path_and_hint(monkeypatch):
+    """Chroma 只抛 code: 14 时，我们至少要告诉用户是哪个目录、下一步做什么。"""
+
+    def boom(**kwargs):
+        raise RuntimeError("code: 14 — unable to open database file")
+
+    monkeypatch.setattr(chromadb, "PersistentClient", boom)
+    vectorstore._collection.cache_clear()
+    settings = Settings(_env_file=None, chroma_dir="unwritable-chroma")
+
+    with pytest.raises(RuntimeError) as excinfo:
+        vectorstore.get_collection(settings)
+
+    message = str(excinfo.value)
+    assert "unwritable-chroma" in message
+    assert "build_index.py --rebuild" in message

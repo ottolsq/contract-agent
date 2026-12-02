@@ -336,3 +336,69 @@ async def test_old_cache_without_rules_version_is_rejudged(store, stubs):
     await _collect(store)
 
     assert stubs["judge"] == 3
+
+
+def _legacy_store(contract: str, clauses: list[tuple[str, str]]) -> MemoryStore:
+    """构造旧版本写下的断点：(编号, 正文) 列表，缓存键按旧正文算。"""
+    from contract_agent.clauses import Clause
+
+    store = MemoryStore()
+    index: dict[str, str] = {}
+    stored = []
+    for clause_no, text in clauses:
+        clause = Clause(clause_no, clause_no, text, 0, len(text))
+        payload = review_module._clause_payload(clause, _ok(clause_no))
+        key = review_module.clause_key(clause)
+        index[key] = store.write_clause(key, payload)
+        stored.append(
+            {
+                "clause_no": clause_no,
+                "raw_no": clause_no,
+                "text": text,
+                "start": 0,
+                "end": len(text),
+            }
+        )
+    store.state = {
+        "contract_hash": review_module.contract_digest(contract),
+        "review_id": review_module.review_id_for(contract),
+        "contract_type": "external",
+        "split_method": "article",
+        "clauses": stored,
+        "index": index,
+    }
+    return store
+
+
+async def test_old_checkpoint_with_truncated_split_reports_unreviewed(stubs):
+    """旧断点只存了 80 条：续跑要按正文重算，仍报 partial + 未审数量。"""
+    contract = "\n".join(f"第{i}条 内容{i}。" for i in range(1, 82))
+    legacy = _legacy_store(
+        contract, [(f"第{i}条", f"第{i}条 内容{i}。") for i in range(1, 81)]
+    )
+
+    stubs["judge"] = 0
+    events = await _collect(legacy, contract=contract, max_clauses=80)
+
+    report = events[-1].payload["report"]
+    assert (report["status"], report["unreviewed"]) == ("partial", 1)
+    assert len(legacy.state["clauses"]) == 81
+    assert stubs["judge"] == 0  # 前 80 条命中旧缓存；第 81 条在截断之外
+
+
+async def test_old_checkpoint_without_preamble_is_rejudged(stubs, monkeypatch):
+    """旧口径没把前言挂进第一条：续跑要按新口径重算，并重判那一条。"""
+    contract = "合同编号：A-1\n第一条 甲。\n第二条 乙。"
+    legacy = _legacy_store(contract, [("第一条", "第一条 甲。"), ("第二条", "第二条 乙。")])
+
+    seen: list[str] = []
+
+    async def capture(clause, *, contract_type="all", settings=None, **kwargs):
+        seen.append(clause.text)
+        return _ok(clause.clause_no)
+
+    monkeypatch.setattr(review_module, "judge_clause", capture)
+    await _collect(legacy, contract=contract)
+
+    assert seen == ["合同编号：A-1\n第一条 甲。"]  # 只有被改动过的第一条重判
+    assert "合同编号" in legacy.state["clauses"][0]["text"]
