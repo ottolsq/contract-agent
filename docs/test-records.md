@@ -123,6 +123,16 @@ $env:TMP = (New-Item -ItemType Directory -Force -Path .\.chroma-tmp.db).FullName
 
 这项对照说明故障来自进程临时目录，不代表所有 `code: 14` 都是同一原因。
 
+**环境自检脚本**：`uv run python scripts/check_vectorstore.py` 一次打出 TMP 状态、兜底结果、目录检查、写入探针和现有索引条数，退出码 0 表示可用。在坏 `TMP`（指向不存在目录）下实测输出：
+
+```
+TMP（检查前）：TMP=…（不可写）
+TMP 不可用，已切换到：…\contract-agent\data\tmp
+写入探针：OK（1 条）
+现有索引：1907 条，可正常打开
+结论：当前环境可以使用向量库。
+```
+
 **代码**：300 个用例，本机全绿；受限沙箱下 294 通过、6 ERROR（余下 6 条仍依赖真实临时目录）。
 
 ### 已知缺陷

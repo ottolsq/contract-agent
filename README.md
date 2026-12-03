@@ -136,6 +136,8 @@ cp .env.example .env
 # 3. 构建法条索引（首次或语料更新后执行）
 uv run python scripts/build_index.py --rebuild
 # 约 30 秒，产出 data/chroma（已 gitignore），可在启动日志里看到 indexed 条数
+# 环境自检：确认当前机器能否打开向量库（打印 TMP、目录、写入探针、索引条数）
+uv run python scripts/check_vectorstore.py
 # 若报 code: 14 unable to open database file：Chroma 的 SQLite 临时文件使用 TMP，
 # 该目录不可写时会失败。程序会自动改用 data/tmp；也可手动把 TMP 指到可写目录。
 
