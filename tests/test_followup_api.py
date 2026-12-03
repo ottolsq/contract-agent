@@ -148,3 +148,22 @@ async def test_history_is_passed_to_handler(monkeypatch):
 
     assert response.status_code == 200
     assert [item["content"] for item in captured["history"]] == ["第一问", "第一答"]
+
+
+async def test_long_history_is_accepted_and_trimmed(monkeypatch):
+    """历史超过上限也不该 422：服务端裁到最近 6 条，长对话能继续。"""
+    captured = {}
+
+    async def capture(question, report, settings, **kwargs):
+        captured["history"] = kwargs.get("history")
+        return "ok"
+
+    monkeypatch.setattr(main, "answer_followup", capture)
+    history = [{"role": "user", "content": f"问题{i}"} for i in range(16)]
+    payload = {"question": "继续", "report": REPORT, "history": history}
+
+    response = await _post(payload)
+
+    assert response.status_code == 200
+    assert len(captured["history"]) == 6
+    assert captured["history"][-1]["content"] == "问题15"

@@ -44,8 +44,10 @@ class FollowupRequest(BaseModel):
 
     question: str = Field(min_length=1, max_length=1000)
     report: dict[str, Any]
-    # 之前几轮的问答，用于"你刚才说的那一点"这类引用上一轮的追问
-    history: list[dict[str, Any]] = Field(default_factory=list, max_length=12)
+    # 之前几轮的问答，用于"你刚才说的那一点"这类引用上一轮的追问。
+    # 不在这里限制长度：客户端可能仍发送完整历史，超长由下面的清洗截取，
+    # 直接 422 会让长对话从某一轮起再也无法继续。
+    history: list[dict[str, Any]] = Field(default_factory=list)
 
     @field_validator("question")
     @classmethod

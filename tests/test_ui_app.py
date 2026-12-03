@@ -211,7 +211,7 @@ def test_switching_contract_marks_report_stale_and_blocks_followup(monkeypatch):
 
     at.text_area[0].input("第二条 乙方交付。").run()
 
-    assert any("当前输入已变化" in str(warning.value) for warning in at.warning)
+    assert any("已变化" in str(warning.value) for warning in at.warning)
     assert len(at.chat_input) == 0
 
 
@@ -267,3 +267,36 @@ def test_followup_sends_previous_turns_as_history(monkeypatch):
 
     assert calls[0]["history"] == []
     assert [item["content"] for item in calls[1]["history"]] == ["第一问", "答1"]
+
+
+def test_switching_only_contract_type_marks_report_stale(monkeypatch):
+    """只换类型也会换法域：同样要标过期并收起追问入口。"""
+    at = _run(monkeypatch, events=[{"report": _report()}])
+    at.text_area[0].input("第一条 甲方付款。")
+    at.button[0].click().run()
+    assert at.chat_input
+
+    at.selectbox[0].select("external").run()
+
+    assert any("已变化" in str(warning.value) for warning in at.warning)
+    assert len(at.chat_input) == 0
+
+
+def test_long_conversation_still_answers(monkeypatch):
+    """连续追问超过服务端历史上限时仍应成功：最近几轮被回带，其余丢弃但不报错。"""
+    calls = []
+
+    def fake(question, report, **kwargs):
+        calls.append(kwargs.get("history") or [])
+        return "答"
+
+    monkeypatch.setattr(api, "ask_followup", fake)
+    at = _run(monkeypatch, events=[{"report": _report()}])
+    at.text_area[0].input("第一条 甲方付款。")
+    at.button[0].click().run()
+
+    for index in range(9):
+        at.chat_input[0].set_value(f"第{index + 1}轮").run()
+
+    assert len(calls) == 9  # 九轮都能继续，不会因为历史变长而失败
+    assert calls[-1][-1]["content"] == "答"

@@ -137,3 +137,21 @@ def test_health_reports_false_when_unreachable(monkeypatch):
 
     monkeypatch.setattr(api.httpx, "get", boom)
     assert api.health("http://127.0.0.1:1") is False
+
+
+def test_ask_followup_sends_only_recent_history():
+    """HTTP 请求体只带最近 6 条历史，长对话不会越滚越大。"""
+    history = []
+    for index in range(20):
+        history.append({"role": "user", "content": f"问题{index}"})
+        history.append({"role": "assistant", "content": f"答{index}"})
+    captured = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.update(json.loads(request.content))
+        return httpx.Response(200, json={"answer": "ok"})
+
+    api.ask_followup("继续", REPORT, history=history, client=_client(handler))
+
+    assert len(captured["history"]) == 6
+    assert captured["history"][-1]["content"] == "答19"

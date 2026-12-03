@@ -6,7 +6,7 @@
 
 ```bash
 uv sync                                                          # 安装依赖（pyproject + uv.lock）
-uv run pytest                                                    # 全量测试（307 用例）
+uv run pytest                                                    # 全量测试（311 用例）
 uv run python scripts/build_index.py --rebuild                   # 构建法条索引（约 30 秒）
 uv run uvicorn contract_agent.main:app --reload --app-dir src    # 启动服务（默认 8000）
 uv run python scripts/evaluate.py --mode retrieval --fail-under 0.6   # 检索门禁

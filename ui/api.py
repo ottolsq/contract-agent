@@ -17,6 +17,7 @@ DEFAULT_BASE_URL = os.environ.get("CONTRACT_AGENT_API", "http://127.0.0.1:8000")
 REVIEW_TIMEOUT = 900.0
 FOLLOWUP_TIMEOUT = 120.0
 DONE = "[DONE]"
+HISTORY_TURNS = 6  # 只回带最近 6 条消息（3 轮问答），与服务端上限一致
 
 # 追问只发送结构化字段，条款原文（text）留在本地，不随请求重传。
 FOLLOWUP_CLAUSE_KEYS = (
@@ -119,7 +120,7 @@ def ask_followup(
             json={
                 "question": question,
                 "report": followup_report(report),
-                "history": history or [],
+                "history": (history or [])[-HISTORY_TURNS:],
             },
         )
         if response.status_code == 503:

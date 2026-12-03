@@ -249,6 +249,7 @@ def main() -> None:
                     st.session_state["report"] = event["report"]
                     # 记住这份报告对应哪段正文，切换合同后据此判断是否过期
                     st.session_state["report_contract"] = contract_text.strip()
+                    st.session_state["report_type"] = contract_type
                     received_report = True
         except ApiError as exc:
             progress.empty()
@@ -267,10 +268,13 @@ def main() -> None:
     report = st.session_state.get("report")
     if report:
         st.divider()
-        stale = st.session_state.get("report_contract") != contract_text.strip()
+        # 正文或合同类型任一变了，报告就过期：只切类型也会换法域，不能继续追问
+        stale = (
+            st.session_state.get("report_contract") != contract_text.strip()
+            or st.session_state.get("report_type") != contract_type
+        )
         if stale:
-            # 正文已改但还没重审：旧报告仍然展示，但不能用来追问
-            st.warning("当前输入已变化，下面是上一份合同的报告。请重新审查后再追问。")
+            st.warning("当前输入或合同类型已变化，下面是上一份报告的结论。请重新审查后再追问。")
         _render_report(report)
         if not stale:
             _render_followup(report, base_url)
