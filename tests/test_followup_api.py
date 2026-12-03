@@ -41,7 +41,7 @@ async def _post(payload=None):
 
 
 async def test_returns_answer(monkeypatch):
-    async def fake_answer(question, report, settings):
+    async def fake_answer(question, report, settings, **kwargs):
         return "第一条为高风险，依据《劳动合同法》第十九条。"
 
     monkeypatch.setattr(main, "answer_followup", fake_answer)
@@ -53,7 +53,7 @@ async def test_returns_answer(monkeypatch):
 
 
 async def test_model_failure_maps_to_502(monkeypatch):
-    async def boom(question, report, settings):
+    async def boom(question, report, settings, **kwargs):
         raise RuntimeError("upstream down")
 
     monkeypatch.setattr(main, "answer_followup", boom)
@@ -64,7 +64,7 @@ async def test_model_failure_maps_to_502(monkeypatch):
 
 
 async def test_value_error_maps_to_422(monkeypatch):
-    async def reject(question, report, settings):
+    async def reject(question, report, settings, **kwargs):
         raise ValueError("审查结果为空，无法回答追问")
 
     monkeypatch.setattr(main, "answer_followup", reject)
@@ -108,7 +108,7 @@ async def test_server_strips_clause_text(monkeypatch):
 
     captured = {}
 
-    async def capture(question, report, settings):
+    async def capture(question, report, settings, **kwargs):
         captured["report"] = report
         return "ok"
 
@@ -125,3 +125,26 @@ async def test_server_strips_clause_text(monkeypatch):
     assert response.status_code == 200
     assert "RAW-MARKER" not in jsonlib.dumps(captured["report"], ensure_ascii=False)
     assert "text" not in captured["report"]["clauses"][0]
+
+
+async def test_history_is_passed_to_handler(monkeypatch):
+    captured = {}
+
+    async def capture(question, report, settings, **kwargs):
+        captured["history"] = kwargs.get("history")
+        return "ok"
+
+    monkeypatch.setattr(main, "answer_followup", capture)
+    payload = {
+        "question": "那第二点呢？",
+        "report": REPORT,
+        "history": [
+            {"role": "user", "content": "第一问"},
+            {"role": "assistant", "content": "第一答"},
+        ],
+    }
+
+    response = await _post(payload)
+
+    assert response.status_code == 200
+    assert [item["content"] for item in captured["history"]] == ["第一问", "第一答"]

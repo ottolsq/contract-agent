@@ -311,7 +311,9 @@ async def followup(payload: FollowupRequest) -> dict[str, str]:
 
     trace_id = uuid4().hex[:12]
     try:
-        answer = await answer_followup(payload.question, payload.report, settings)
+        answer = await answer_followup(
+            payload.question, payload.report, settings, history=payload.history
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:

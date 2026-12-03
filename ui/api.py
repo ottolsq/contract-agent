@@ -106,6 +106,7 @@ def ask_followup(
     question: str,
     report: dict[str, Any],
     *,
+    history: list[dict[str, Any]] | None = None,
     base_url: str = DEFAULT_BASE_URL,
     client: httpx.Client | None = None,
 ) -> str:
@@ -115,7 +116,11 @@ def ask_followup(
     try:
         response = client.post(
             f"{base_url.rstrip('/')}/api/followup",
-            json={"question": question, "report": followup_report(report)},
+            json={
+                "question": question,
+                "report": followup_report(report),
+                "history": history or [],
+            },
         )
         if response.status_code == 503:
             raise ApiError("服务未配置模型 Key")

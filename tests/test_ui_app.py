@@ -200,3 +200,70 @@ def test_summary_label_is_not_duplicated(monkeypatch):
     html = " ".join(str(item.value) for item in at.markdown)
     assert "整体结论　整体结论" not in html
     assert html.count("整体结论") == 1
+
+
+def test_switching_contract_marks_report_stale_and_blocks_followup(monkeypatch):
+    """正文已改但没重审时：报告标为过期，追问入口不出现。"""
+    at = _run(monkeypatch, events=[{"report": _report()}])
+    at.text_area[0].input("第一条 甲方付款。")
+    at.button[0].click().run()
+    assert at.chat_input
+
+    at.text_area[0].input("第二条 乙方交付。").run()
+
+    assert any("当前输入已变化" in str(warning.value) for warning in at.warning)
+    assert len(at.chat_input) == 0
+
+
+def test_unreviewed_warning_survives_followup(monkeypatch):
+    """追问会触发页面重跑：未送审提示必须来自报告本身，而不是审查分支的局部变量。"""
+    monkeypatch.setattr(api, "ask_followup", lambda *a, **k: "答")
+    report = {**_report(), "unreviewed": 2}
+    at = _run(monkeypatch, events=[{"report": report}])
+    at.text_area[0].input("第一条 甲方付款。")
+    at.button[0].click().run()
+    assert any("未送审" in str(warning.value) for warning in at.warning)
+
+    at.chat_input[0].set_value("继续").run()
+
+    assert any("未送审" in str(warning.value) for warning in at.warning)
+
+
+def test_clauses_are_grouped_by_risk(monkeypatch):
+    """展示顺序按风险分组，不按报告里的原始顺序。"""
+    report = {
+        **_report(),
+        "clauses": [
+            {"clause_no": "第一条", "status": "ok", "risk_level": "low", "basis": [], "reasoning": "低", "suggestion": ""},
+            {"clause_no": "第二条", "status": "ok", "risk_level": "high", "basis": [], "reasoning": "高", "suggestion": ""},
+        ],
+        "failures": [],
+        "summary": {"text": "结论", "counts": {"high": 1, "low": 1}},
+    }
+    at = _run(monkeypatch, events=[{"report": report}])
+    at.text_area[0].input("第一条 甲。第二条 乙。")
+    at.button[0].click().run()
+
+    texts = [str(item.value) for item in at.markdown]
+    high = next(index for index, text in enumerate(texts) if "高风险　" in text)
+    low = next(index for index, text in enumerate(texts) if "低风险　" in text)
+    assert high < low
+
+
+def test_followup_sends_previous_turns_as_history(monkeypatch):
+    calls = []
+
+    def fake(question, report, **kwargs):
+        calls.append({"question": question, "history": kwargs.get("history")})
+        return f"答{len(calls)}"
+
+    monkeypatch.setattr(api, "ask_followup", fake)
+    at = _run(monkeypatch, events=[{"report": _report()}])
+    at.text_area[0].input("第一条 甲方付款。")
+    at.button[0].click().run()
+
+    at.chat_input[0].set_value("第一问").run()
+    at.chat_input[0].set_value("第二问").run()
+
+    assert calls[0]["history"] == []
+    assert [item["content"] for item in calls[1]["history"]] == ["第一问", "答1"]

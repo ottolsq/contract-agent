@@ -44,6 +44,8 @@ class FollowupRequest(BaseModel):
 
     question: str = Field(min_length=1, max_length=1000)
     report: dict[str, Any]
+    # 之前几轮的问答，用于"你刚才说的那一点"这类引用上一轮的追问
+    history: list[dict[str, Any]] = Field(default_factory=list, max_length=12)
 
     @field_validator("question")
     @classmethod
@@ -52,6 +54,19 @@ class FollowupRequest(BaseModel):
         if not value:
             raise ValueError("question 不能为空或仅含空白字符")
         return value
+
+    @field_validator("history")
+    @classmethod
+    def _clean_history(cls, value: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        cleaned: list[dict[str, Any]] = []
+        for item in value:
+            if not isinstance(item, dict):
+                continue
+            role = item.get("role")
+            content = str(item.get("content") or "").strip()
+            if role in {"user", "assistant"} and content:
+                cleaned.append({"role": role, "content": content[:500]})
+        return cleaned[-6:]
 
     @field_validator("report")
     @classmethod

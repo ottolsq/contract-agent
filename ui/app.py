@@ -59,6 +59,9 @@ CSS = """
   .reason { margin-top: .45rem; font-size: .93rem; line-height: 1.65; }
   .advice { color: var(--mute); font-size: .88rem; margin-top: .3rem; }
   .fail-head { font-family: "Songti SC","SimSun",serif; color: #8A6A2F; margin: 1.4rem 0 .5rem; }
+  .group-head { font-family: "Songti SC","SimSun",serif; color: var(--mute); font-size: .9rem;
+                letter-spacing: .04em; border-bottom: 1px solid var(--rule);
+                padding-bottom: .3rem; margin: 1.4rem 0 .9rem; }
   .disclaimer { color: var(--mute); font-size: .78rem; border-top: 1px solid var(--rule);
                 margin-top: 2rem; padding-top: .6rem; }
 </style>
@@ -129,20 +132,47 @@ def _render_report(report: dict[str, Any]) -> None:
         prefix = "" if text.lstrip().startswith("整体结论") else "**整体结论**　"
         st.markdown(f"{prefix}{text}")
 
-    for item in clauses:
-        if item.get("status") != "failed":
+    # 未送审数量挂在报告上，追问触发页面重跑后仍然要显示
+    if report.get("unreviewed"):
+        st.warning(
+            f"另有 {report['unreviewed']} 条超出单份审查上限，未送审；这些条款不在本次结果里。"
+        )
+
+    # 按风险分组：风险高的先看，失败与证据不足单列
+    groups = (
+        ("high", "高风险"),
+        ("medium", "中风险"),
+        ("low", "低风险"),
+        ("none", "无风险"),
+        ("insufficient_evidence", "证据不足"),
+    )
+
+    def bucket(item: dict[str, Any]) -> str:
+        if item.get("status") == "failed":
+            return "failed"
+        if item.get("status") == "insufficient_evidence":
+            return "insufficient_evidence"
+        return item.get("risk_level") or "none"
+
+    for key, label in groups:
+        items = [item for item in clauses if bucket(item) == key]
+        if not items:
+            continue
+        _fragment(f'<div class="group-head">{label}　{len(items)} 条</div>')
+        for item in items:
             _clause_block(item)
 
-    if failures:
+    failed = [item for item in clauses if bucket(item) == "failed"]
+    if failed:
         _fragment('<div class="fail-head">需要人工复核（判定失败）</div>')
-        for item in clauses:
-            if item.get("status") == "failed":
-                _clause_block(item)
+        for item in failed:
+            _clause_block(item)
 
 
 def _init_state() -> None:
     st.session_state.setdefault("report", None)
-    st.session_state.setdefault("contract_text", "")
+    st.session_state.setdefault("contract_input", "")
+    st.session_state.setdefault("loaded_sample", "（粘贴自己的）")
     st.session_state.setdefault("messages", [])
 
 
@@ -178,8 +208,17 @@ def main() -> None:
         "结论仅供参考，不构成法律意见。</div>"
     )
 
-    default_text = samples.get(sample_name, "") if sample_name in samples else st.session_state["contract_text"]
-    contract_text = st.text_area("合同正文", value=default_text, height=260, label_visibility="collapsed")
+    # 选择示例时把正文写进输入框的会话状态；带 key 的 text_area 不会被 value=
+    # 反复重置，用户改完正文再点按钮不会弹回上一次的内容
+    if sample_name in samples and st.session_state.get("loaded_sample") != sample_name:
+        st.session_state["contract_input"] = samples[sample_name]
+        st.session_state["loaded_sample"] = sample_name
+    elif sample_name not in samples:
+        st.session_state["loaded_sample"] = sample_name
+
+    contract_text = st.text_area(
+        "合同正文", key="contract_input", height=260, label_visibility="collapsed"
+    )
 
     if st.button("开始审查", type="primary"):
         if not contract_text.strip():
@@ -191,13 +230,11 @@ def main() -> None:
         stage_box = st.empty()
         last_index = 0
         total = 0
-        unreviewed = 0
         received_report = False
         try:
             for event in stream_review(contract_text, contract_type, base_url=base_url):
                 if "stage" in event:
                     payload = event["stage"]
-                    unreviewed = payload.get("unreviewed") or unreviewed
                     stage_box.caption(f"{payload.get('name')}：{payload.get('detail', '')}")
                 elif "clause" in event:
                     payload = event["clause"]
@@ -210,6 +247,8 @@ def main() -> None:
                         )
                 elif "report" in event:
                     st.session_state["report"] = event["report"]
+                    # 记住这份报告对应哪段正文，切换合同后据此判断是否过期
+                    st.session_state["report_contract"] = contract_text.strip()
                     received_report = True
         except ApiError as exc:
             progress.empty()
@@ -224,17 +263,17 @@ def main() -> None:
             return
         progress.progress(1.0, text="完成")
         stage_box.empty()
-        if unreviewed:
-            st.warning(
-                f"另有 {unreviewed} 条超出单份审查上限，未送审；这些条款不在本次结果里。"
-            )
-        st.session_state["contract_text"] = contract_text
 
     report = st.session_state.get("report")
     if report:
         st.divider()
+        stale = st.session_state.get("report_contract") != contract_text.strip()
+        if stale:
+            # 正文已改但还没重审：旧报告仍然展示，但不能用来追问
+            st.warning("当前输入已变化，下面是上一份合同的报告。请重新审查后再追问。")
         _render_report(report)
-        _render_followup(report, base_url)
+        if not stale:
+            _render_followup(report, base_url)
 
     _fragment('<div class="disclaimer">仅供参考，不构成法律意见。正式签署前应由法务或律师复核。</div>')
 
@@ -250,12 +289,13 @@ def _render_followup(report: dict[str, Any], base_url: str) -> None:
     if not question:
         return
 
+    history = list(st.session_state["messages"])  # 本轮之前的问答，作为上下文回带
     st.session_state["messages"].append({"role": "user", "content": question})
     with st.chat_message("user"):
         st.markdown(question)
     with st.chat_message("assistant"):
         try:
-            answer = ask_followup(question, report, base_url=base_url)
+            answer = ask_followup(question, report, history=history, base_url=base_url)
         except ApiError as exc:
             answer = f"追问失败：{exc}"
         st.markdown(answer)

@@ -18,6 +18,8 @@ from .config import Settings, get_settings
 from .llm import complete
 
 MAX_CLAUSES_IN_PROMPT = 40
+MAX_HISTORY_TURNS = 6          # 最多回带 6 条历史消息（3 轮问答）
+MAX_HISTORY_CHARS = 500        # 单条历史上限，防止上下文被旧回答挤爆
 
 FOLLOWUP_SYSTEM_PROMPT = """你是科技公司法务的合同审查助手，正在回答关于一份**已经审完**的合同的追问。
 
@@ -47,7 +49,11 @@ def _format_clause(index: int, item: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def build_followup_messages(report: dict[str, Any], question: str) -> list[dict[str, str]]:
+def build_followup_messages(
+    report: dict[str, Any],
+    question: str,
+    history: list[dict[str, Any]] | None = None,
+) -> list[dict[str, str]]:
     """把审查结果压成提示词。故意不含条款原文——见模块说明。"""
     clauses = report.get("clauses") or []
     shown = clauses[:MAX_CLAUSES_IN_PROMPT]
@@ -71,17 +77,26 @@ def build_followup_messages(report: dict[str, Any], question: str) -> list[dict[
         context.append(f"【判定失败（需人工复核）】{names}")
     context.append(f"【逐条结果】\n{body}")
 
-    return [
+    messages = [
         {"role": "system", "content": FOLLOWUP_SYSTEM_PROMPT},
         {"role": "user", "content": "\n\n".join(context)},
-        {"role": "user", "content": f"【追问】{question.strip()}"},
     ]
+    # 带上之前几轮问答：追问常引用上一轮结论（"你刚才说的那一点"），
+    # 只给当前问题会让模型接不上。历史只保留 user/assistant，条数与长度都设上限。
+    for item in (history or [])[-MAX_HISTORY_TURNS:]:
+        role = item.get("role")
+        content = str(item.get("content") or "").strip()
+        if role in {"user", "assistant"} and content:
+            messages.append({"role": role, "content": content[:MAX_HISTORY_CHARS]})
+    messages.append({"role": "user", "content": f"【追问】{question.strip()}"})
+    return messages
 
 
 async def answer_followup(
     question: str,
     report: dict[str, Any],
     settings: Settings | None = None,
+    history: list[dict[str, Any]] | None = None,
 ) -> str:
     """返回回答文本。模型故障时抛异常，由调用方转成错误响应。"""
     question = question.strip()
@@ -91,4 +106,8 @@ async def answer_followup(
         raise ValueError("审查结果为空，无法回答追问")
 
     settings = settings or get_settings()
-    return await complete(settings, build_followup_messages(report, question), temperature=0.2)
+    return await complete(
+        settings,
+        build_followup_messages(report, question, history),
+        temperature=0.2,
+    )
