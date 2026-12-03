@@ -45,7 +45,7 @@ FastAPI 服务 + 混合检索（BGE 向量 + BM25 融合）+ 本地 Chroma，模
 
 - 演示原型：单机、无多租户 / 权限 / 审计，未做生产加固
 - 只覆盖国家层面法规，不含地方性规定；只处理文本合同，扫描件需先 OCR（不在范围内）
-- 沙箱环境有 6 个用例因无法创建临时目录而 ERROR，属环境限制，本机应全绿
+- 受限环境由 `conftest.py` 自动切换 pytest 的 basetemp（见 `docs/test-records.md`）
 - `data/chroma`、`data/raw`、`data/runs`、`logs` 均不入库，可按脚本重新生成
 
 ## 演进方向
