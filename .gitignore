@@ -52,3 +52,7 @@ docs/demo-script.md
 
 # 本地探针输出（不属于项目）
 /temp/
+# Chroma 兜底临时目录与测试产物
+data/tmp/
+# TMP 不可用时 SQLite 落在工作目录的临时库
+chroma-*.db

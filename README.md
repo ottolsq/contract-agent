@@ -136,6 +136,8 @@ cp .env.example .env
 # 3. 构建法条索引（首次或语料更新后执行）
 uv run python scripts/build_index.py --rebuild
 # 约 30 秒，产出 data/chroma（已 gitignore），可在启动日志里看到 indexed 条数
+# 若报 code: 14 unable to open database file：Chroma 的 SQLite 临时文件使用 TMP，
+# 该目录不可写时会失败。程序会自动改用 data/tmp；也可手动把 TMP 指到可写目录。
 
 # 4. 启动服务
 uv run uvicorn contract_agent.main:app --reload --app-dir src
@@ -400,7 +402,7 @@ uv run python scripts/build_index.py --rebuild
 uv run pytest
 ```
 
-297 个用例，分二十三类：
+300 个用例，分二十三类：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性——v1 冻结为 30 条；v2 为 100 条且**完整包含 v1 未漂移**、`source` 标注 30/70、领域分布、期望法条存在性

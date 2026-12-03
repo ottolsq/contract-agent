@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import uuid
+
 import importlib.util
 import types
 from pathlib import Path
@@ -191,3 +194,51 @@ def test_chroma_failure_names_the_failing_layer(monkeypatch):
 
     assert "目录不可写" in str(excinfo.value)
     assert "先解决上面这一层" in str(excinfo.value)
+
+
+def test_ensure_writable_temp_switches_when_tmp_unusable(monkeypatch):
+    """TMP 指向不存在的目录时，切到索引旁边的可写目录。"""
+    import shutil
+
+    scratch = Path("data/tmp") / f"pytest-{uuid.uuid4().hex[:8]}"
+    scratch.parent.mkdir(parents=True, exist_ok=True)
+    scratch.mkdir()
+    try:
+        monkeypatch.setenv("TMP", str(scratch / "missing"))
+        result = vectorstore.ensure_writable_temp(str(scratch / "index"))
+        assert result is not None
+        assert Path(os.environ["TMP"]).is_dir()
+        assert vectorstore._dir_writable(os.environ["TMP"])
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def test_ensure_writable_temp_keeps_usable_tmp(monkeypatch):
+    monkeypatch.setenv("TMP", str(Path.cwd()))
+    assert vectorstore.ensure_writable_temp(str(Path.cwd() / "data" / "chroma")) is None
+    assert os.environ["TMP"] == str(Path.cwd())
+
+
+def test_bad_tmp_causes_chroma_failure_and_fallback_fixes_it(monkeypatch):
+    """复现 code:14 的机制：TMP 不可用 → Chroma 失败；切换后可正常写入。"""
+    import shutil
+
+    scratch = Path("data/tmp") / f"pytest-{uuid.uuid4().hex[:8]}"
+    scratch.parent.mkdir(parents=True, exist_ok=True)
+    scratch.mkdir()
+    try:
+        monkeypatch.setenv("TMP", str(scratch / "missing"))
+        with pytest.raises(Exception) as excinfo:
+            chromadb.PersistentClient(path=str(scratch / "before")).get_or_create_collection(
+                name="probe", embedding_function=None
+            )
+        assert "14" in str(excinfo.value) or "unable to open" in str(excinfo.value)
+
+        vectorstore.ensure_writable_temp(str(scratch / "after"))
+        collection = chromadb.PersistentClient(
+            path=str(scratch / "after")
+        ).get_or_create_collection(name="probe", embedding_function=None)
+        collection.add(ids=["a"], embeddings=[[0.1, 0.2]], documents=["x"])
+        assert collection.count() == 1
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)

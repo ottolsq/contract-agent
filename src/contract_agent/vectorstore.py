@@ -9,7 +9,9 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
+import tempfile
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -80,10 +82,50 @@ def _article_id(article: Article) -> str:
     return f"{article.law}#{article.article_no}"
 
 
+def _dir_writable(path: str) -> bool:
+    if not path:
+        return False
+    target = Path(path)
+    if not target.is_dir():
+        return False
+    probe = target / f".dsh-write-probe-{uuid.uuid4().hex[:8]}"
+    try:
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        return True
+    except OSError:
+        return False
+
+
+def ensure_writable_temp(chroma_dir: str) -> str | None:
+    """保证 `TMP` 可写，否则把进程的 TMP 指到索引旁边的目录。
+
+    Chroma 的 SQLite 连接会为临时文件读 `TMP`；该目录不可写（或不存在）时直接抛
+    `code: 14 unable to open database file`，且只改 `TEMP` / `TMPDIR` / `SQLITE_TMPDIR`
+    都不生效。这里在建立连接前检查并切换，返回切换后的目录；无需切换时返回 None。
+    """
+    current = os.environ.get("TMP") or os.environ.get("TEMP") or tempfile.gettempdir()
+    if _dir_writable(current):
+        return None
+    fallback = Path(chroma_dir).resolve().parent / "tmp"
+    fallback.mkdir(parents=True, exist_ok=True)
+    os.environ["TMP"] = str(fallback)
+    if not _dir_writable(os.environ.get("TEMP", "")):
+        os.environ["TEMP"] = str(fallback)
+    return str(fallback)
+
+
+def _temp_note() -> str:
+    tmp = os.environ.get("TMP") or os.environ.get("TEMP") or ""
+    state = "可写" if _dir_writable(tmp) else "不可写"
+    return f"TMP={tmp or '（未设置）'}（{state}）"
+
+
 @lru_cache(maxsize=4)
 def _collection(chroma_dir: str, model_name: str):
     import chromadb  # 惰性导入，避免 import main 时就加载向量库
 
+    ensure_writable_temp(chroma_dir)
     try:
         client = chromadb.PersistentClient(path=chroma_dir)
         collection = client.get_or_create_collection(
@@ -96,11 +138,18 @@ def _collection(chroma_dir: str, model_name: str):
             embedding_function=None,
         )
     except Exception as exc:  # noqa: BLE001 - 转成带路径的可操作提示
-        findings = "；".join(diagnose_dir(chroma_dir))
+        dir_findings = diagnose_dir(chroma_dir)
+        temp_note = _temp_note()
+        findings = "；".join(dir_findings + [temp_note])
+        all_clear = (
+            "目录可写" in dir_findings
+            and "标准库 sqlite 可建库" in dir_findings
+            and "（可写）" in temp_note
+        )
         hint = (
-            "目录与标准库 sqlite 都正常，说明 Chroma 依赖的 SQLite 锁定/WAL 或文件映射被拦截"
+            "目录、标准库 sqlite 与 TMP 都正常，说明拦截在 Chroma 依赖的 SQLite 锁定/WAL 或文件映射层"
             "（常见于受限沙箱、杀软、网络盘）。"
-            if findings.endswith("标准库 sqlite 可建库")
+            if all_clear
             else "先解决上面这一层的问题。"
         )
         raise RuntimeError(
@@ -242,6 +291,7 @@ def reset(settings: Settings | None = None, model_name: str = MODEL_NAME) -> Non
     import chromadb
 
     settings = settings or get_settings()
+    ensure_writable_temp(str(settings.chroma_dir))
     client = chromadb.PersistentClient(path=str(settings.chroma_dir))
     try:
         client.delete_collection(COLLECTION_NAME)
