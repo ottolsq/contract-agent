@@ -434,7 +434,7 @@ uv run pytest
 
 CI 在 push 与 PR 上跑同样三件事：`uv sync --frozen`（lock 不一致直接失败）、`pytest`（内含 ruff 门禁）、`scripts/check_status.py` 与 `scripts/check_code.py`。
 
-469 个用例，分三十五类：
+473 个用例，分三十五类：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性——v1 冻结为 30 条；v2 为 100 条且**完整包含 v1 未漂移**、`source` 标注 30/70、领域分布、期望法条存在性

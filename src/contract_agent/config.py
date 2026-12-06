@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     # 法条语料路径：BM25 索引与评测都从这里读，与 build_index 的输入保持一致
     laws_jsonl: str = "data/processed/laws.jsonl"
 
+    # 估算费用用的单价（每 1000 token，输入 / 输出）。0 表示不估算——
+    # 内置价目表会过期，所以只在你按服务商当前价填了之后才显示金额。
+    llm_price_input_per_1k: float = Field(default=0.0, ge=0.0)
+    llm_price_output_per_1k: float = Field(default=0.0, ge=0.0)
+
     # 单次审查的模型调用上限。正常规模（30 条 × 每条约 5 次 + 分类 + 汇总）远低于此值；
     # 这道闸是给"条款上限或步数被调大"兜底，超出的条款标记为未判定而不是静默丢弃。
     review_max_llm_calls: int = Field(default=240, ge=1)

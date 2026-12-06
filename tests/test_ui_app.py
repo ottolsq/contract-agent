@@ -424,3 +424,32 @@ def test_report_without_usage_hides_the_line(monkeypatch):
 
     html = " ".join(str(item.value) for item in at.markdown)
     assert "模型调用" not in html
+
+
+def test_report_shows_estimated_cost_when_present(monkeypatch):
+    report = {
+        **_report(),
+        "usage": {
+            "elapsed_ms": 1000,
+            "llm": {"calls": 12, "total_tokens": 17000, "estimated_cost": 0.0234},
+        },
+    }
+    at = _run(monkeypatch, events=[{"report": report}])
+    at.text_area[0].input("第一条 甲方付款。")
+    at.button[0].click().run()
+
+    html = " ".join(str(item.value) for item in at.markdown)
+    assert "约 ¥0.0234" in html
+
+
+def test_report_hides_cost_when_not_configured(monkeypatch):
+    report = {
+        **_report(),
+        "usage": {"elapsed_ms": 1000, "llm": {"calls": 12, "total_tokens": 17000, "estimated_cost": None}},
+    }
+    at = _run(monkeypatch, events=[{"report": report}])
+    at.text_area[0].input("第一条 甲方付款。")
+    at.button[0].click().run()
+
+    html = " ".join(str(item.value) for item in at.markdown)
+    assert "约 ¥" not in html

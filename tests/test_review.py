@@ -526,3 +526,36 @@ async def test_checkpoint_from_the_old_splitter_is_replaced_and_rejudged(stubs):
     # 两个缓存键都失效，所以两条都要重判——这正是"改切分要重跑受影响合同"的含义
     assert stubs["judge"] == 2
     assert legacy.state["clauses"][1]["text"].startswith("二、工作内容和工作地点")
+
+
+async def test_cost_estimate_appears_when_prices_are_configured(store, monkeypatch):
+    """配了单价才显示金额：不内置价目表，算错比不算更糟（P2-18）。"""
+    from contract_agent.llm import Usage
+
+    async def counting_judge(clause, **kwargs):
+        meter = kwargs.get("meter")
+        if meter is not None:
+            # 1000 输入 + 500 输出，单价 1 元/千输入、2 元/千输出 → 0.1 + 1.0 = 1.1
+            meter.add(Usage(prompt_tokens=1000, completion_tokens=500, total_tokens=1500))
+        return _ok(clause.clause_no)
+
+    monkeypatch.setattr(review_module, "judge_clause", counting_judge)
+    settings = Settings(
+        _env_file=None,
+        llm_api_key="test-key",
+        warmup_on_startup=False,
+        llm_price_input_per_1k=1.0,
+        llm_price_output_per_1k=2.0,
+    )
+
+    events = await _collect(store, settings=settings)
+    llm_usage = events[-1].payload["report"]["usage"]["llm"]
+
+    assert llm_usage["prompt_tokens"] == 3000
+    assert llm_usage["completion_tokens"] == 1500
+    assert llm_usage["estimated_cost"] == pytest.approx(3.0 + 3.0)
+
+
+async def test_cost_estimate_is_absent_without_prices(store, stubs):
+    events = await _collect(store)
+    assert events[-1].payload["report"]["usage"]["llm"]["estimated_cost"] is None

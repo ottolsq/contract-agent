@@ -28,7 +28,7 @@ from .classify import ClassifyResult, classify
 from .clauses import Clause, split_clauses
 from .config import Settings, get_settings
 from .judge import RULES_VERSION, JudgeResult, judge_clause
-from .llm import UsageMeter, stream_chat
+from .llm import UsageMeter, estimate_cost, stream_chat
 from .prompts import build_summary_messages
 
 DEFAULT_RUN_DIR = Path("data/runs")
@@ -382,7 +382,12 @@ async def review_events(
             "clauses": total,
             "resumed": state is not None,
             "unreviewed": truncated,
-            "llm": meter.as_dict(),
+            "llm": {
+                **meter.as_dict(),
+                "estimated_cost": estimate_cost(
+                    meter.prompt_tokens, meter.completion_tokens, settings
+                ),
+            },
         },
         unreviewed=truncated,
     )

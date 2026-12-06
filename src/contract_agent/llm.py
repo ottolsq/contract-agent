@@ -91,6 +91,18 @@ def reset_breaker() -> None:
     _breaker.reset()
 
 
+def estimate_cost(
+    prompt_tokens: int, completion_tokens: int, settings: Settings
+) -> float | None:
+    """按配置的单价估算费用；没配单价时返回 None（宁可不给，也不给错的数）。"""
+    price_in = settings.llm_price_input_per_1k
+    price_out = settings.llm_price_output_per_1k
+    if price_in <= 0 and price_out <= 0:
+        return None
+    cost = (prompt_tokens / 1000.0) * price_in + (completion_tokens / 1000.0) * price_out
+    return round(cost, 6)
+
+
 @dataclass
 class UsageMeter:
     """一次请求内的用量累计。调用方持有它，按秒表一样传给每次模型调用。"""

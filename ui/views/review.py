@@ -303,9 +303,11 @@ def _render_report(report: dict[str, Any]) -> None:
         meta_bits.append("断点续跑")
     llm_usage = usage.get("llm") or {}
     if llm_usage.get("calls"):
-        meta_bits.append(
-            f"模型调用 {llm_usage['calls']} 次 · {llm_usage.get('total_tokens', 0)} tokens"
-        )
+        detail = f"模型调用 {llm_usage['calls']} 次 · {llm_usage.get('total_tokens', 0)} tokens"
+        cost = llm_usage.get("estimated_cost")
+        if isinstance(cost, (int, float)):
+            detail += f" · 约 ¥{cost:.4f}"
+        meta_bits.append(detail)
     if meta_bits:
         st.markdown(
             f'<div style="font-size:.84rem;color:{T.MUTE};margin-top:.5rem">'
