@@ -15,7 +15,7 @@ FastAPI 服务 + 混合检索（BGE 向量 + BM25 融合）+ 本地 Chroma，模
 | `judge.py` + `tools.py` | 逐条判定：有界 ReAct + 四道护栏 + 引用白名单；工具 `search_law` / `get_article` | 不编排整份合同 | 同目录 |
 | `review.py` | 编排：分类 → 拆分 → 逐条判定 → 汇总，断点续跑 | 不负责传输 | 同目录 |
 | `citations.py` / `evaluation.py` | 引用解析与 L1 校验；召回率、排名分布、报告对比 | 不做门禁（门禁由脚本参数控制） | 同目录 |
-| `scripts/` | 语料导入与建索引、评测入口、派生文本校验、文档数字核对（`check_status.py`） | 不参与运行时 | `scripts/` |
+| `scripts/` | 语料导入与建索引、评测入口、派生文本校验、文档数字核对（`check_status.py`）、代码契约核对（`check_code.py`） | 不参与运行时 | `scripts/` |
 | `ui/` | 三个 Streamlit 页面：审查台、评测看板、检索实验室；`report_store.py` 只读报告，`eval_runner.py` 起子进程跑评测 | 不实现检索与判定，不直接读 Chroma | `ui/` |
 
 ## 数据流

@@ -234,6 +234,22 @@ python scripts/evaluate.py --mode retrieval --dataset data/eval/eval_v1.jsonl \
 外层 `check-status.py` 改成 runpy 转发，旧命令仍可用。
 
 实测：仓库内入口与外层旧入口均 exit 0「全部一致」；把「385 用例全绿」写回 `docs/plan.md` 会在那一行报 FAIL；新增 13 个测试后门禁先报「文档写 403，实际 416」——它也跟着改动走。
+**代码契约核对进仓库（2026-12-06）**
+
+`check-code.py` 与 `check-status.py` 原先都在外层工作区：克隆跑不了、没有测试、三处写死 `uv run`。
+现在两个都在 `scripts/` 下，各配一份测试，外层同名文件只剩 runpy 转发。
+
+搬 `check_code.py` 时修掉两个一直没被发现的缺陷：
+
+| 缺陷 | 现象 | 修法 |
+|---|---|---|
+| 依赖解析被截断 | 正则 `dependencies\s*=\s*\[(.*?)\]` 停在 `"uvicorn[standard]>=0.30"` 的 `]`，`python-docx`、`sentence-transformers` 被误报"未声明" | 改用 `tomllib` 解 TOML，只取 `[project] dependencies` |
+| 标准库清单漏项 | 手写集合缺 `sqlite3`、`tempfile`，每次运行两条假警告 | 改用 `sys.stdlib_module_names` |
+
+另外把"未登记的第三方导入"这条噪音去掉：判据只剩"导入的既不是标准库、也不是 pyproject 已声明的包"。
+子进程的环境变量也改成继承 `os.environ`——只给 `PYTHONPATH` 会让 Windows 上的子解释器起不来，且报错看不出根因。
+
+实测：`scripts/check_code.py` 退出码 0「通过（0 个警告）」，`scripts/check_status.py` 退出码 0「一致」，两个外层 shim 同样通过；`tests/test_check_code.py` 8 个用例 + `tests/test_check_status.py` 15 个用例。
 ### 已知缺陷
 
 | 缺陷 | 影响 | 状态 |
