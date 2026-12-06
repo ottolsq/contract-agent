@@ -13,7 +13,9 @@ toolbarMode = "minimal"
 # 暗色系统下页面变成"纸色底 + 深色文字控件"，标签和 textarea 都看不清。
 [theme]
 base = "light"
-backgroundColor = "#F7F6F2"
-secondaryBackgroundColor = "#EFEDE6"
-textColor = "#1C1C1A"
+# 与 ui/theme.py 的 token 保持一致：这两处是同一个调色板的两份声明，
+# 改一处必须改另一处，test_theme_is_pinned_light 会盯着底色的漂移。
+backgroundColor = "#F4F1EA"
+secondaryBackgroundColor = "#EBE6DA"
+textColor = "#1A1A17"
 primaryColor = "#9E2B25"

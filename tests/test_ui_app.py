@@ -184,7 +184,7 @@ def test_theme_is_pinned_light():
     config = tomllib.loads(Path(".streamlit/config.toml").read_text(encoding="utf-8"))
 
     assert config["theme"]["base"] == "light"
-    assert config["theme"]["backgroundColor"].upper() == "#F7F6F2"
+    assert config["theme"]["backgroundColor"].upper() == "#F4F1EA"
 
 
 def test_summary_label_is_not_duplicated(monkeypatch):
@@ -245,8 +245,9 @@ def test_clauses_are_grouped_by_risk(monkeypatch):
     at.button[0].click().run()
 
     texts = [str(item.value) for item in at.markdown]
-    high = next(index for index, text in enumerate(texts) if "高风险　" in text)
-    low = next(index for index, text in enumerate(texts) if "低风险　" in text)
+    # 分组头用 data-group 标记：指标卡里也有"高风险"字样，只能按分组头本身定位
+    high = next(index for index, text in enumerate(texts) if 'data-group="高风险"' in text)
+    low = next(index for index, text in enumerate(texts) if 'data-group="低风险"' in text)
     assert high < low
 
 
@@ -300,3 +301,52 @@ def test_long_conversation_still_answers(monkeypatch):
 
     assert len(calls) == 9  # 九轮都能继续，不会因为历史变长而失败
     assert calls[-1][-1]["content"] == "答"
+
+
+
+def test_returning_to_the_page_restores_the_draft(monkeypatch):
+    """切页回来后正文与合同类型不能丢。
+
+    切页时 Streamlit 会清掉没有重新渲染的控件状态，回来时控件 key 已不存在、
+    只剩 draft_* 镜像——这里就从这个状态起步，复刻"刚回到页面"的第一帧。
+    """
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["draft_contract_input"] = "第一条 甲方应在验收后十日内付款。"
+    at.session_state["draft_contract_type"] = "external"
+    at.run()
+
+    assert not at.exception
+    assert at.text_area[0].value == "第一条 甲方应在验收后十日内付款。"
+    assert at.selectbox[0].value == "external"
+
+
+def test_editing_writes_the_draft_mirror(monkeypatch):
+    """离开页面之前，当前输入必须已经落到镜像里，否则回来没得恢复。"""
+    at = _run(monkeypatch)
+    at.text_area[0].input("编辑中的正文")
+    at.selectbox[0].select("external").run()
+
+    assert at.session_state["draft_contract_input"] == "编辑中的正文"
+    assert at.session_state["draft_contract_type"] == "external"
+
+
+def test_current_edit_wins_over_the_draft_on_a_normal_run(monkeypatch):
+    at = _run(monkeypatch)
+    at.text_area[0].input("旧稿")
+    at.run()
+
+    at.text_area[0].input("新稿").run()
+
+    assert at.text_area[0].value == "新稿"
+    assert at.session_state["draft_contract_input"] == "新稿"
+
+
+def test_loaded_sample_is_not_reapplied_after_return(monkeypatch):
+    """选了示例再回页面：正文是用户改过的那份，不能被示例原文盖回去。"""
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["draft_contract_input"] = "我改过的正文"
+    at.session_state["draft_sample_name"] = "labor-contract.txt"
+    at.session_state["draft_loaded_sample"] = "labor-contract.txt"
+    at.run()
+
+    assert at.text_area[0].value == "我改过的正文"

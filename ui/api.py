@@ -137,6 +137,54 @@ def ask_followup(
             client.close()
 
 
+RETRIEVE_TIMEOUT = 60.0
+TOP_K_MAX = 50
+
+
+def retrieve_debug(
+    query: str,
+    *,
+    contract_type: str = "all",
+    top_k: int = 8,
+    mode: str | None = None,
+    base_url: str = DEFAULT_BASE_URL,
+    client: httpx.Client | None = None,
+) -> dict[str, Any]:
+    """调 /api/retrieve：一次检索的完整过程（融合分 + 向量 / 词面两路分量）。"""
+    owns_client = client is None
+    client = client or httpx.Client(timeout=RETRIEVE_TIMEOUT)
+    payload: dict[str, Any] = {
+        "query": query,
+        "contract_type": contract_type,
+        "top_k": top_k,
+    }
+    if mode:
+        payload["mode"] = mode
+    try:
+        response = client.post(
+            f"{base_url.rstrip('/')}/api/retrieve", json=payload
+        )
+        if response.status_code == 404:
+            raise ApiError("服务没有 /api/retrieve 接口，请重启 uvicorn 使用最新代码")
+        if response.status_code == 503:
+            raise ApiError("知识库索引为空，请先运行 scripts/build_index.py --rebuild")
+        if response.status_code == 422:
+            detail = ""
+            try:
+                detail = response.json().get("detail")
+            except Exception:  # noqa: BLE001 - 422 的 detail 可能是列表
+                detail = ""
+            raise ApiError(f"检索参数不合法：{detail or '请检查问题与法域'}")
+        if response.status_code != 200:
+            raise ApiError(f"服务返回 {response.status_code}")
+        return dict(response.json())
+    except httpx.HTTPError as exc:
+        raise ApiError(f"连接检索服务失败：{type(exc).__name__}") from exc
+    finally:
+        if owns_client:
+            client.close()
+
+
 def health(base_url: str = DEFAULT_BASE_URL) -> bool:
     try:
         response = httpx.get(f"{base_url.rstrip('/')}/health", timeout=5.0)

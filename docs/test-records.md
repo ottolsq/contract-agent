@@ -145,8 +145,76 @@ TMP 不可用，已切换到：…\contract-agent\data\tmp
 | 长对话第八轮起 422 | schema 的 `max_length=12` 在清洗前拒绝，历史越滚越长 | 服务端不再按长度拒绝、统一裁到 6 条；客户端只发最近 6 条 |
 | 输入框被反复重置 | `value=` 每轮覆盖，改完正文再点按钮会弹回审核过的文本 | `text_area` 改用 `key`，示例合同通过会话状态写入 |
 
-**代码**：311 个用例全绿（受限环境自动切换 pytest basetemp）。
+**代码**：403 个用例全绿，退出码 0（受限环境自动切换 pytest basetemp 与 `tempfile.tempdir`）。
 
+**评测可视化与界面改版（2026-12-06）**
+
+问题：跑评测只能看终端四行摘要，`reports/*.json` 里的逐题明细没人翻；检索命中了什么、每条是向量还是词面捞上来的，界面上看不到；审查页的观感停留在 Streamlit 默认控件上。
+
+| 改动 | 位置 | 验证 |
+|---|---|---|
+| 三页界面 + 共用视觉层 | `ui/app.py`（`st.navigation`）、`ui/theme.py`、`ui/views/{review,eval,lab}.py` | `tests/test_ui_views.py`（4）兜住"模块导入失败却渲染出空页面" |
+| 评测看板：指标 / 排名分布 / 基线对比 / 逐题检索过程 / 在线重跑 | `ui/report_store.py`、`ui/views/eval.py`、`ui/eval_runner.py` | `test_report_store.py`（17）、`test_ui_eval.py`（9）、`test_eval_runner.py`（6） |
+| 检索过程可见：每条命中的向量 / 词面分量 | `retriever.retrieve_traced`、`POST /api/retrieve`、`ui/views/lab.py` | `test_retriever_trace.py`（16）+ `test_retrieve_api.py`（17）、`test_ui_lab.py`（5） |
+| 评测可边跑边看 | `scripts/evaluate.py --progress-jsonl` | 真实跑 `--mode retrieval`（30 题），进度文件 31 行 = 1 条 start + 30 条 question |
+
+实测（2026-12-06，本机）：
+
+| 项 | 结果 |
+|---|---|
+| `pytest` | **385 用例全绿，退出码 0**（由 311 增加 74） |
+| `/api/retrieve`（"竞业限制期限最长可以约定多久"，hybrid，top_k=5） | 第 1 名《劳动合同法》第 24 条，融合 0.9993（向量 1.0 / 词面 0.999）；第 5 名《劳动合同法》第 90 条**只有词面 0.584，向量为 null**——这正是"只走 dense 会漏掉"的直观证据 |
+| 在线重跑 | `evaluate.py --mode retrieval` 退出码 0；界面回调逐题收到 index / recall / bucket |
+| 看板对比口径 | `find_baseline` 拒绝把 dense 与 hybrid 两次运行相减（`CONFIG_KEYS` 不一致），显示「没有找到同配置的历史运行」 |
+| 检索模式下缺失的 L1 | 看板显示「—」与"仅 full 模式评估"，不显示 0 |
+
+**已知限制**：本机沙箱内起不了 headless Chrome（mojo 命名管道被拒），这一批的界面验证走 `AppTest` 无头渲染 + 断言 HTML 内容，**没有截图比对**；视觉细节仍需人工在浏览器里过一遍。
+
+**pytest 退出码**：`conftest.py` 原来只切了 basetemp 与 `TMP`，但 pytest 在 configure 之前就调用过 `tempfile.gettempdir()`，结果缓存在 `tempfile.tempdir` 里，之后新建的 `TemporaryDirectory` 仍指向不可写目录，清理时抛 `PermissionError` 把退出码变成 1。现在同时设置 `tempfile.tempdir`；探测逻辑也改成按 pytest 的真实动作（0o700 建目录 + 写 `.lock`）判断可用性。
+**复验与修复（2026-12-06，评审四条 FAIL）**
+
+| # | 缺陷 | 根因 | 修法 | 回归测试 |
+|---|---|---|---|---|
+| 1 | 看板"同配置重跑"没传检索口径：子进程读当前 .env，拿 dense 报告重跑会跑成 hybrid | 只传了 mode/top_k/深度 | `evaluate.py` 新增 `--retrieval-mode` / `--hybrid-bm25-weight`，在 `get_settings()` 之后用 `model_copy` 覆盖；`RunSpec` 从报告里取这两项并显式传参 | `test_evaluate_overrides.py`（3）+ `test_eval_runner.py`（2） |
+| 2 | 切页后正文与合同类型被清空、旧报告被判过期 | Streamlit 清理未重新渲染的控件状态，而正文只存在控件 key 上 | 三个控件 key 各写一份 `draft_*` 镜像，进页面时 `restore_drafts` 恢复；`loaded_sample` 一并镜像，避免示例原文盖掉用户改动 | `test_ui_app.py`（4） |
+| 3 | 目录里一份坏 JSON 会让打开好报告时抛 `JSONDecodeError` | `find_baseline` 直接 `load(other)` | 新增 `try_load` / `unreadable_runs`：基线、趋势跳过坏文件，页面点名列出被排除的文件，选中坏文件时只提示不崩 | `test_report_store.py`（5）+ `test_ui_eval.py`（1） |
+| 4 | 检索实验室清空输入后仍显示上次结果 | 空查询只 warning，没清 `lab_result` | 空查询同时把结果置空 | `test_ui_lab.py`（1） |
+
+真实脚本复验（本机，非 stub）：
+
+```text
+python scripts/evaluate.py --mode retrieval --dataset data/eval/eval_v1.jsonl \
+  --reports-dir data/tmp/override --retrieval-mode bm25 --hybrid-bm25-weight 0.25
+→ EXIT=0；报告 config 记录 retrieval_mode=bm25 / hybrid_bm25_weight=0.25
+```
+
+这条是 #1 的关键证据：口径从命令行一路传到检索与报告，不是只在 `.to_args()` 里拼了字符串。
+
+**仍未验证**：真实浏览器里的切页行为（本机沙箱起不了 headless Chrome）。测试用"控件 key 已不存在、只剩 `draft_*` 镜像"的第一帧来复刻切页后的状态。
+**浏览器实测：界面回归（2026-12-06）**
+
+沙箱内 headless Chrome 起不来（mojo 命名管道被拒），本轮用 CDP 驱动 Chrome，等页面真正渲染完再截图，并把 DOM 探针结果与截图一起作为证据。
+
+| # | 现象 | 根因 | 修法 |
+|---|---|---|---|
+| 1 | 侧栏导航显示成"gavel审查台 / monitor评测看板" | 我给 `[data-testid="stSidebarNav"] li a span` 统一设了字体，把 Material Symbols 的连字字体也覆盖掉了 | 只给链接本身（`stSidebarNavLink`）设字体，不再碰里面的 span |
+| 2 | 排名分布的条形只剩灰色轨道，看不到填充 | `.fill` 是 `<span>`，默认 `display:inline`，`height/width` 全部失效（探针读到的 77% 只是计算值） | 给 `.fill` 补 `display:block` |
+| 3 | 逐题表 80 行把后面几节顶到 3400px 之外 | 表格无高度上限 | 表格放进 `.table-scroll`（max-height 520px + 表头 sticky），全量仍在，可滚动查看 |
+| 4 | 指标趋势把 hybrid 0.8348 与 dense 0.7739 连成一条线，读起来像退步 | `trend()` 只按数据集过滤，没按配置过滤 | 新增 `like=` 参数，只取与当前报告同配置的运行；不足两点就不画 |
+| 5 | 章节编号 05 直接跳到 07 | 编号硬编码，"与基线对比"整节不渲染时留下空号 | 改成按渲染顺序递增 |
+| 6 | 检索过程写着"朱色左线标记的是期望法条"，但那条根本没进前 10 | 说明文字写死，没有跟着内容走 | 按实际名次生成："20 条候选里没有出现期望法条——这就是它被判未召回的原因" |
+| 7 | 侧栏收起按钮只在悬停时出现，第一次用找不到 | Streamlit 默认 `visibility:hidden` | 常显（opacity .55），悬停加深 |
+| 8 | 导语被挤成两行且断在词中间（"不构/成"） | `max-width:62ch` 的 `ch` 按拉丁字符算，中文一行只有三十来字 | 改 `46rem`；审查页导语去掉与页脚重复的免责声明 |
+
+三页在 1440×900 下实测：无横向溢出（`scrollWidth == clientWidth`）、无控制台异常、导航图标 16×16 且字体为 `Material Symbols Rounded`。
+
+**整体字号上调（2026-12-06）**
+
+反馈"文字太小"。量到实测值：标签 11.2px、表格 13.1px、导语 14.7px。做法是两层——根字号 16px→17px（组件都用 rem，一处生效），再按"小字多调、大字少调"逐档放大：标签 11.2→13.3px、表格 13.1→15.3px、导语 14.7→17px、侧栏导航 14.4→16.7px、KPI 数值 24.3→27.2px、H1 30.7→34px。
+
+放大后暴露并修掉两个排版问题：题号 `labor-01` 被折成两行（短字段加 `white-space: nowrap`）、状态 chip 顶出表格右边缘（同类单元格一起 nowrap）。三页复测仍无横向溢出。
+
+**仍未覆盖**：窄屏（<768px）与移动端未截图；浏览器只在本地 Chrome 上验过。
 ### 已知缺陷
 
 | 缺陷 | 影响 | 状态 |
