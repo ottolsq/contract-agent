@@ -97,28 +97,47 @@ def _dir_writable(path: str) -> bool:
         return False
 
 
-def ensure_writable_temp(chroma_dir: str) -> str | None:
-    """保证 `TMP` 可写，否则把进程的 TMP 指到索引旁边的目录。
+# 临时目录相关的环境变量。SQLite 在 Windows 上认 TMP，在 POSIX 上认 TMPDIR，
+# 只设其中一个会在另一种平台上失效。
+TEMP_ENV_VARS = ("TMP", "TEMP", "TMPDIR")
 
-    Chroma 的 SQLite 连接会为临时文件读 `TMP`；该目录不可写（或不存在）时直接抛
-    `code: 14 unable to open database file`，且只改 `TEMP` / `TMPDIR` / `SQLITE_TMPDIR`
-    都不生效。这里在建立连接前检查并切换，返回切换后的目录；无需切换时返回 None。
+
+def _resolved_temp_dir() -> str:
+    """进程实际会用的临时目录。
+
+    先看环境变量（按 Windows→POSIX 的顺序），最后落到解释器的判断。
+    不能只读 TMP：Linux 上 TMP 与 TEMP 通常都没设，只有 TMPDIR 或 /tmp，
+    只读 TMP 会把一个完全可写的目录报成"不可写"。
     """
-    current = os.environ.get("TMP") or os.environ.get("TEMP") or tempfile.gettempdir()
-    if _dir_writable(current):
+    for name in TEMP_ENV_VARS:
+        value = os.environ.get(name)
+        if value:
+            return value
+    return tempfile.gettempdir()
+
+
+def ensure_writable_temp(chroma_dir: str) -> str | None:
+    """保证临时目录可写，否则把它指到索引旁边的目录。
+
+    Chroma 的 SQLite 连接会为临时文件读临时目录；该目录不可写（或不存在）时直接抛
+    `code: 14 unable to open database file`。这里在建立连接前检查并切换，
+    返回切换后的目录；无需切换时返回 None。
+
+    切换时把 TMP / TEMP / TMPDIR 一并设上：只设 TMP 在 Linux 上不生效。
+    """
+    if _dir_writable(_resolved_temp_dir()):
         return None
     fallback = Path(chroma_dir).resolve().parent / "tmp"
     fallback.mkdir(parents=True, exist_ok=True)
-    os.environ["TMP"] = str(fallback)
-    if not _dir_writable(os.environ.get("TEMP", "")):
-        os.environ["TEMP"] = str(fallback)
+    for name in TEMP_ENV_VARS:
+        os.environ[name] = str(fallback)
     return str(fallback)
 
 
 def _temp_note() -> str:
-    tmp = os.environ.get("TMP") or os.environ.get("TEMP") or ""
+    tmp = _resolved_temp_dir()
     state = "可写" if _dir_writable(tmp) else "不可写"
-    return f"TMP={tmp or '（未设置）'}（{state}）"
+    return f"TMP={tmp}（{state}）"
 
 
 @lru_cache(maxsize=4)

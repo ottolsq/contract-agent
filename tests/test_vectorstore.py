@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import sys
 import types
 import uuid
 from pathlib import Path
@@ -218,6 +219,11 @@ def test_ensure_writable_temp_keeps_usable_tmp(monkeypatch):
     assert os.environ["TMP"] == str(Path.cwd())
 
 
+@pytest.mark.skipif(
+    sys.platform != "win32",
+    reason="这是 Windows 的机制：SQLite 只为临时文件读 TMP；POSIX 上认 TMPDIR / P_tmpdir，"
+    "把 TMP 指向坏目录不会让它失败，复现不了 code:14",
+)
 def test_bad_tmp_causes_chroma_failure_and_fallback_fixes_it(monkeypatch):
     """复现 code:14 的机制：TMP 不可用 → Chroma 失败；切换后可正常写入。"""
     import shutil
@@ -241,3 +247,34 @@ def test_bad_tmp_causes_chroma_failure_and_fallback_fixes_it(monkeypatch):
         assert collection.count() == 1
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
+
+
+def test_temp_note_falls_back_to_the_interpreter_temp_dir(monkeypatch, tmp_path):
+    """TMP/TEMP/TMPDIR 都没设时，要问解释器而不是直接判"不可写"。
+
+    Linux CI 上 TMP 与 TEMP 通常为空，只读这两个变量会把可写的 /tmp 报成不可写，
+    于是"锁定/WAL"这条提示永远进不去——CI 上就是这么挂的。
+    """
+    for name in ("TMP", "TEMP", "TMPDIR"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(vectorstore.tempfile, "gettempdir", lambda: str(tmp_path))
+
+    note = vectorstore._temp_note()
+
+    assert str(tmp_path) in note
+    assert "（可写）" in note
+
+
+def test_ensure_writable_temp_sets_every_platform_variable(monkeypatch, tmp_path):
+    """切换时三个变量都要设：只设 TMP 在 Linux 上不生效。"""
+    bad = tmp_path / "missing"
+    monkeypatch.setenv("TMP", str(bad))
+    monkeypatch.setenv("TEMP", str(bad))
+    monkeypatch.delenv("TMPDIR", raising=False)
+
+    result = vectorstore.ensure_writable_temp(str(tmp_path / "chroma"))
+
+    assert result is not None
+    for name in ("TMP", "TEMP", "TMPDIR"):
+        assert os.environ[name] == result
+    assert vectorstore._dir_writable(result)

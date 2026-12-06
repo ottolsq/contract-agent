@@ -343,6 +343,23 @@ python scripts/evaluate.py --mode retrieval --dataset data/eval/eval_v1.jsonl \
 | `check_status.py` 报"无法统计用例数"并 exit 2 | 它优先找仓库内 `.venv`，克隆里没有就退回 `uv run`——而 CI 是 `uv run python scripts/check_status.py`，等于在 `uv run` 里再套一层 | 改为「当前解释器 → 仓库内 `.venv` → `uv run`」；当前解释器能 import pytest 就直接用 |
 
 修完复测：模拟克隆里 `check_status.py` 输出「跳过 测试总数 外层 PLAN.md 不存在 / [OK] 全部一致」，exit 0——外层计划文档缺失被正确跳过，而不是判失败。
+**CI 第一次真跑，挂了两个（2026-12-06）**
+
+`check.yml` 推上去后 CI 报 `2 failed, 430 passed, 1 skipped`，两个都在 `tests/test_vectorstore.py`，而且**只在这台 Windows 机器上是绿的**。
+
+| 失败 | 现象 | 根因 | 修法 |
+|---|---|---|---|
+| `test_chroma_failure_hints_at_lock_or_sandbox` | 断言 `锁定/WAL` 不在错误信息里 | **产品 bug**：`_temp_note()` 只读 `TMP` 与 `TEMP`，Linux 上两者通常都为空，于是把可写的 `/tmp` 报成"（未设置）（不可写）"，"锁定/WAL"这条提示永远进不去 | 抽出 `_resolved_temp_dir()`：`TMP → TEMP → TMPDIR → tempfile.gettempdir()`，两处共用 |
+| `test_bad_tmp_causes_chroma_failure_and_fallback_fixes_it` | `DID NOT RAISE` | 这条验证的是 **Windows 机制**：SQLite 只为临时文件读 `TMP`；POSIX 上认 `TMPDIR` / `P_tmpdir`，把 `TMP` 指向坏目录根本不会让它失败 | 加 `skipif(sys.platform != "win32")` 并写明原因；同时补两条平台无关的用例顶上覆盖率 |
+
+顺带修掉同一个病根的第三处：`ensure_writable_temp` 切换临时目录时只设 `TMP` 与 `TEMP`，在 Linux 上对 SQLite 无效——现在 `TMP` / `TEMP` / `TMPDIR` 一起设。
+
+新增两条平台无关用例：
+
+- `test_temp_note_falls_back_to_the_interpreter_temp_dir`：删掉三个环境变量后，`_temp_note()` 必须问解释器，并把可写目录报成"（可写）"
+- `test_ensure_writable_temp_sets_every_platform_variable`：切换后三个变量都要指向同一个目录
+
+本机复现验证（不走 pytest，避开 conftest 对 TMP 的改写）：把 `TMP/TEMP/TMPDIR` 全部清空、`tempfile.tempdir` 指向可写目录后调用，输出 `note: TMP=data\tmp\posix-sim（可写）`、`ensure: None`——修的正是 CI 走的那条路。
 ### 已知缺陷
 
 | 缺陷 | 影响 | 状态 |
