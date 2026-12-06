@@ -13,7 +13,7 @@ uv run streamlit run ui/app.py                                   # 启动界面�
 uv run python scripts/evaluate.py --mode retrieval --fail-under 0.6   # 检索门禁
 uv run python scripts/evaluate.py --mode full --fail-under-l1 0.9     # 引用门禁
 uv run python scripts/evaluate.py --mode classify                     # 分类评测
-python check-status.py                                           # 文档数字与实测一致性
+python ../check-status.py                                        # 文档数字一致性（脚本在外层工作区，不在本仓库）
 ```
 
 以上命令来自 `pyproject.toml`、`README.md`、`scripts/`；改命令时同步更新本表。
@@ -31,7 +31,7 @@ python check-status.py                                           # 文档数字�
   ```
 
   退出码必须为 0。它只证明"派生文本忠实于源文档"，不证明源文档本身可信——来源另记 `data/samples/README.md`。
-- **改文档里的数字**：核对 README / PLAN 与实测一致（测试数、语料条数、评测指标）。提交前跑 `python check-status.py`。
+- **改文档里的数字**：核对 README / PLAN 与实测一致（测试数、语料条数、评测指标）。提交前在 `contract-agent/` 下跑 `python ../check-status.py`（退出码 0 才算一致）。该脚本在外层工作区、不属于本仓库——它同时核对 `PLAN.md` 与 `reviews/`，这两份按仓库边界约定不进仓库；单独克隆本仓库时不可用，此时以 README 的数字与 `pytest --collect-only -q` 自核。
 
 ## 工具顺序
 
