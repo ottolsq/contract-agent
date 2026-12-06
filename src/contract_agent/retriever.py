@@ -18,8 +18,12 @@ retrieve_traced 在不改变 retrieve 结果的前提下额外给出两路分量
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Sequence
+from collections import OrderedDict
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from pathlib import Path
+from threading import Lock
+from typing import Any
 
 from . import bm25, embeddings, vectorstore
 from .bm25 import Doc
@@ -82,7 +86,105 @@ def _hit(payload: Hit | Doc, score: float) -> Hit:
     )
 
 
+_CACHE_MAXSIZE = 256
+
+
+class _RetrievalCache:
+    """按 (查询, 法域, top_k, 索引指纹) 缓存两路原始结果。
+
+    缓存的不是融合后的列表，而是两路各自的原始结果：融合是几十微秒的纯算术，
+    embedding 编码与 BM25 打分才是毫秒级开销。这样 retrieve 与 retrieve_traced
+    共用同一份缓存，不会出现"两份口径"。
+
+    计算放在锁外：命中率不为 100% 时，两个并发请求各算一次也好过互相阻塞。
+    """
+
+    def __init__(self, maxsize: int = _CACHE_MAXSIZE) -> None:
+        self._maxsize = maxsize
+        self._data: OrderedDict[tuple[Any, ...], Any] = OrderedDict()
+        self._lock = Lock()
+        self.hits = 0
+        self.misses = 0
+
+    def get_or_compute(self, key: tuple[Any, ...], compute: Callable[[], Any]) -> Any:
+        with self._lock:
+            if key in self._data:
+                self._data.move_to_end(key)
+                self.hits += 1
+                return self._data[key]
+            self.misses += 1
+
+        value = compute()
+
+        with self._lock:
+            self._data[key] = value
+            if len(self._data) > self._maxsize:
+                self._data.popitem(last=False)
+        return value
+
+    def reset(self) -> None:
+        with self._lock:
+            self._data.clear()
+            self.hits = 0
+            self.misses = 0
+
+    def stats(self) -> dict[str, float]:
+        with self._lock:
+            total = self.hits + self.misses
+            return {
+                "hits": self.hits,
+                "misses": self.misses,
+                "size": len(self._data),
+                "hit_rate": round(self.hits / total, 3) if total else 0.0,
+            }
+
+
+_cache = _RetrievalCache()
+
+
+def cache_stats() -> dict[str, float]:
+    """进程级的检索缓存统计。评测脚本用它报命中率。"""
+    return _cache.stats()
+
+
+def reset_cache() -> None:
+    """清空缓存并归零统计。测试用；重建索引后指纹会变，不需要手动清。"""
+    _cache.reset()
+
+
+def _fingerprint(settings: Settings) -> tuple[Any, ...]:
+    """索引与语料的指纹：任何一项变了，旧缓存都必须失效。
+
+    不做成"每次重建后手动清缓存"——那种约定迟早会漏。索引文件与语料文件的
+    修改时间足够表达"内容换过没有"，代价只是两次 stat。
+    """
+    sqlite = Path(settings.chroma_dir) / "chroma.sqlite3"
+    try:
+        index_stamp = sqlite.stat().st_mtime_ns
+    except OSError:
+        index_stamp = 0
+    try:
+        corpus_stamp = Path(settings.laws_jsonl).stat().st_mtime_ns
+    except OSError:
+        corpus_stamp = 0
+    return (
+        str(Path(settings.chroma_dir).resolve()),
+        index_stamp,
+        corpus_stamp,
+        embeddings.MODEL_NAME,
+    )
+
+
 def _dense(
+    query: str, domains: Sequence[str], limit: int, settings: Settings
+) -> list[Hit]:
+    key = ("dense", query, tuple(domains), limit, _fingerprint(settings))
+    return list(
+        _cache.get_or_compute(key, lambda: _dense_uncached(query, domains, limit, settings))
+    )
+
+
+def _dense_uncached(
     query: str, domains: Sequence[str], limit: int, settings: Settings
 ) -> list[Hit]:
     vector = embeddings.embed_query(query)
@@ -90,7 +192,10 @@ def _dense(
 
 
 def _bm25(query: str, domains: Sequence[str], settings: Settings) -> list[tuple[Doc, float]]:
-    return bm25.rank(query, domains, settings.laws_jsonl)
+    key = ("bm25", query, tuple(domains), _fingerprint(settings))
+    return list(
+        _cache.get_or_compute(key, lambda: bm25.rank(query, domains, settings.laws_jsonl))
+    )
 
 
 @dataclass(frozen=True)

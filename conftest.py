@@ -17,6 +17,8 @@ import tempfile
 import uuid
 from pathlib import Path
 
+import pytest
+
 FALLBACK_ROOT = Path(__file__).resolve().parent / "data" / "tmp"
 
 
@@ -86,3 +88,18 @@ def pytest_configure(config) -> None:
         shutil.rmtree(fresh, ignore_errors=True)
 
     config.add_cleanup(lambda: _cleanup(None))
+
+
+@pytest.fixture(autouse=True)
+def _reset_retrieval_cache():
+    """检索缓存是进程级的：每个用例都从空缓存开始，避免上一条用例的结果串进来。
+
+    test_retriever 大量 monkeypatch vectorstore.search / bm25.rank 来构造两路信号，
+    而缓存键里的索引指纹在同一台机器上是稳定的，不重置就会出现"这条用例根本没调用
+    被替换的函数"这种假绿/假红。
+    """
+    from contract_agent.retriever import reset_cache
+
+    reset_cache()
+    yield
+    reset_cache()
