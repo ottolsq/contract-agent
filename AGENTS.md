@@ -6,14 +6,14 @@
 
 ```bash
 uv sync                                                          # 安装依赖（pyproject + uv.lock）
-uv run pytest                                                    # 全量测试（403 用例）
+uv run pytest                                                    # 全量测试（418 用例）
 uv run python scripts/build_index.py --rebuild                   # 构建法条索引（约 30 秒）
 uv run uvicorn contract_agent.main:app --reload --app-dir src    # 启动服务（默认 8000）
 uv run streamlit run ui/app.py                                   # 启动界面（审查台 / 评测看板 / 检索实验室）
 uv run python scripts/evaluate.py --mode retrieval --fail-under 0.6   # 检索门禁
 uv run python scripts/evaluate.py --mode full --fail-under-l1 0.9     # 引用门禁
 uv run python scripts/evaluate.py --mode classify                     # 分类评测
-python ../check-status.py                                        # 文档数字一致性（脚本在外层工作区，不在本仓库）
+uv run python scripts/check_status.py                            # 文档数字与实测一致性（--self-test 只验匹配规则）
 ```
 
 以上命令来自 `pyproject.toml`、`README.md`、`scripts/`；改命令时同步更新本表。
@@ -22,7 +22,7 @@ python ../check-status.py                                        # 文档数字�
 
 不靠"看起来对了"，每条都能执行：
 
-- **改代码**：`uv run pytest` 必须全绿（403 个用例，退出码必须为 0）。受限环境里 `conftest.py` 会自动把 basetemp 与 `tempfile.tempdir` 切到 `data/tmp`，不需要手动处理；**新增失败一律不允许**。
+- **改代码**：`uv run pytest` 必须全绿（418 个用例，退出码必须为 0）。受限环境里 `conftest.py` 会自动把 basetemp 与 `tempfile.tempdir` 切到 `data/tmp`，不需要手动处理；**新增失败一律不允许**。
 - **改界面**：`ui/views/` 下每个页面都要能在 `AppTest` 里无头渲染（`tests/test_ui_views.py` 兜住"模块导入失败却渲染出空页面"的情况）。改视觉同步改 `ui/theme.py` 的 token，不要在页面里写死颜色。
 - **改合同样本或任何文本导入**：先跑
 
@@ -31,7 +31,7 @@ python ../check-status.py                                        # 文档数字�
   ```
 
   退出码必须为 0。它只证明"派生文本忠实于源文档"，不证明源文档本身可信——来源另记 `data/samples/README.md`。
-- **改文档里的数字**：核对 README / PLAN 与实测一致（测试数、语料条数、评测指标）。提交前在 `contract-agent/` 下跑 `python ../check-status.py`（退出码 0 才算一致）。该脚本在外层工作区、不属于本仓库——它同时核对 `PLAN.md` 与 `reviews/`，这两份按仓库边界约定不进仓库；单独克隆本仓库时不可用，此时以 README 的数字与 `pytest --collect-only -q` 自核。
+- **改文档里的数字**：核对 README / PLAN 与实测一致（测试数、语料条数、评测指标）。提交前跑 `uv run python scripts/check_status.py`（退出码 0 才算一致；它只读仓库内文件与语料，克隆即可运行）。外层工作区若有 `PLAN.md`，脚本会顺带核对，没有就整项跳过。改匹配规则时先跑 `--self-test`。
 
 ## 工具顺序
 

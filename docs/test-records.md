@@ -215,6 +215,25 @@ python scripts/evaluate.py --mode retrieval --dataset data/eval/eval_v1.jsonl \
 放大后暴露并修掉两个排版问题：题号 `labor-01` 被折成两行（短字段加 `white-space: nowrap`）、状态 chip 顶出表格右边缘（同类单元格一起 nowrap）。三页复测仍无横向溢出。
 
 **仍未覆盖**：窄屏（<768px）与移动端未截图；浏览器只在本地 Chrome 上验过。
+**文档数字门禁进仓库（2026-12-06）**
+
+`check-status.py` 原先在外层工作区、没有测试、也不在仓库里：克隆者跑不了，CI 接不上；
+匹配规则写窄了（只认「N 个用例」，漏掉「N 用例」）时，只能靠评审发现。
+
+实现现在放在 `scripts/check_status.py`：
+
+| 能力 | 说明 |
+|---|---|
+| 用例数 | 扫 README / AGENTS / docs 里**描述现状**的文档，四种实际写法都能识别；带日期的记录（test-records、history、adr、postmortems）排除 |
+| 语料规模 | README 的「18 部、1907 条」与 `data/processed/laws.jsonl` 核对；语料缺失时整项跳过 |
+| 外层 PLAN.md | 存在才核对，没有整项跳过——克隆环境不该因此失败 |
+| 环境异常 | 统计不到用例数时返回 2 并说明是环境问题，不把每份文档都判成写错 |
+| 规则自检 | `--self-test` 用六行真实文本钉住写法（含曾漏检的那种） |
+
+`tests/test_check_status.py` 15 个用例覆盖四种写法、不一致按行号定位、缺文件跳过、语料统计与 `--self-test`。
+外层 `check-status.py` 改成 runpy 转发，旧命令仍可用。
+
+实测：仓库内入口与外层旧入口均 exit 0「全部一致」；把「385 用例全绿」写回 `docs/plan.md` 会在那一行报 FAIL；新增 13 个测试后门禁先报「文档写 403，实际 416」——它也跟着改动走。
 ### 已知缺陷
 
 | 缺陷 | 影响 | 状态 |
