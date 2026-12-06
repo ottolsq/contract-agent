@@ -70,6 +70,7 @@ class JudgeResult:
     elapsed_ms: int = 0
     trace: tuple[dict[str, Any], ...] = ()
     status_derived: bool = False  # status 缺失、由 basis 推导得出
+    repairs: int = 0  # 触发过几轮"输出不合规→重新输出"的修正
 
     @property
     def ok(self) -> bool:
@@ -179,7 +180,13 @@ def _render(step: int, tool: str, args: dict[str, Any], result: dict[str, Any]) 
 
 
 def _failed(
-    clause_no: str, reason: str, *, steps: int, elapsed_ms: int, trace: list[dict[str, Any]]
+    clause_no: str,
+    reason: str,
+    *,
+    steps: int,
+    elapsed_ms: int,
+    trace: list[dict[str, Any]],
+    repairs: int = 0,
 ) -> JudgeResult:
     return JudgeResult(
         clause_no=clause_no,
@@ -188,10 +195,11 @@ def _failed(
         steps=steps,
         elapsed_ms=elapsed_ms,
         trace=tuple(trace),
+        repairs=repairs,
     )
 
 
-def _finish(
+def _resolve(
     clause_no: str,
     result: dict[str, Any],
     whitelist: set[tuple[str, int]],
@@ -297,6 +305,37 @@ def _finish(
     )
 
 
+def _finish(
+    clause_no: str,
+    result: dict[str, Any],
+    whitelist: set[tuple[str, int]],
+    aliases: dict[str, str],
+    texts: dict[tuple[str, int], str],
+    *,
+    steps: int,
+    elapsed_ms: int,
+    trace: list[dict[str, Any]],
+    repairs: int = 0,
+) -> JudgeResult:
+    """校验模型给出的 final，并把"修正过几轮"带进结果。
+
+    校验失败全走 _resolve 里的 _failed，这里统一补 repairs，
+    免得每条出口都写一遍、漏一条就永远统计到 0。
+    """
+    outcome = _resolve(
+        clause_no,
+        result,
+        whitelist,
+        aliases,
+        texts,
+        steps=steps,
+        elapsed_ms=elapsed_ms,
+        trace=trace,
+    )
+    outcome.repairs = repairs
+    return outcome
+
+
 async def judge_clause(
     clause: Clause,
     *,
@@ -326,10 +365,19 @@ async def judge_clause(
     def elapsed() -> int:
         return round((time.perf_counter() - started) * 1000)
 
-    for step in range(1, max_steps + 1):
+    # 用 while 自己管步数：修正轮不计入工作步数（见下），for range 表达不了这件事。
+    # 终止性：repairs 最多 1，所以最多只减一次 step，迭代次数上界是 max_steps + 1。
+    step = 0
+    while step < max_steps:
+        step += 1
         if time.perf_counter() - started > deadline_seconds:
             return _failed(
-                clause.clause_no, f"超时（{deadline_seconds:.0f}s）", steps=step - 1, elapsed_ms=elapsed(), trace=trace
+                clause.clause_no,
+                f"超时（{deadline_seconds:.0f}s）",
+                steps=step - 1,
+                elapsed_ms=elapsed(),
+                trace=trace,
+                repairs=repairs,
             )
 
         try:
@@ -367,11 +415,17 @@ async def judge_clause(
                 steps=step,
                 elapsed_ms=elapsed(),
                 trace=trace,
+                repairs=repairs,
             )
             # 校验失败若还是模型能自己改的（缺字段、枚举值错、引用不在白名单），
-            # 给一次修正机会再判死——否则一次格式失误就报废整条，而步数还有富余
-            if outcome.status == "failed" and repairs < 1 and step < max_steps:
+            # 给一次修正机会再判死——否则一次格式失误就报废整条。
+            #
+            # 这一轮**不计工作步数**：以前要求 step < max_steps 才有修正机会，
+            # 结果最需要修正的条款（恰好用满 6 步才给出 final 的那些）反而永远拿不到机会。
+            # 实测劳动合同第二十三条就是 6 步用尽、因摘录不匹配判死。成本上界 +1 次调用。
+            if outcome.status == "failed" and repairs < 1:
                 repairs += 1
+                step -= 1
                 history.append(
                     f"第 {step} 步的最终结论未通过校验：{outcome.failure_reason}\n"
                     "修正要求：\n"
@@ -416,5 +470,10 @@ async def judge_clause(
         history.append(_render(step, decision.tool, decision.args, result))
 
     return _failed(
-        clause.clause_no, f"步数用尽（{max_steps} 步）", steps=max_steps, elapsed_ms=elapsed(), trace=trace
+        clause.clause_no,
+        f"步数用尽（{max_steps} 步）",
+        steps=step,
+        elapsed_ms=elapsed(),
+        trace=trace,
+        repairs=repairs,
     )

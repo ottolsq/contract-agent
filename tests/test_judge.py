@@ -128,7 +128,9 @@ async def test_invalid_final_gets_one_repair(monkeypatch):
     result = await judge.judge_clause(CLAUSE, contract_type="internal", settings=_settings())
 
     assert result.status == "insufficient_evidence"
-    assert result.steps == 3
+    # 3 次调用 = 1 次工具 + 1 次非法 final + 1 次修正；修正轮不计工作步数（P2-11）
+    assert result.steps == 2
+    assert result.repairs == 1
 
 
 async def test_invalid_final_twice_still_fails(monkeypatch):
@@ -387,3 +389,38 @@ def test_parse_accepts_fenced_json():
     decision, error = judge.parse_decision('```json\n{"action": "final", "result": {}}\n```')
     assert error == ""
     assert decision.action == "final"
+
+
+async def test_repair_is_available_even_when_the_budget_is_exhausted(monkeypatch):
+    """P2-11：第 6 步才给出非法 final 时仍要给一次修正机会。
+
+    旧行为要求 step < max_steps 才有修正机会，恰好"用满 6 步才收住"的条款
+    ——最需要修正的那一类——反而永远拿不到。实测劳动合同第二十三条即如此。
+    """
+    # 5 次不同参数的检索（避免重复动作护栏）+ 第 6 步非法 final + 第 7 步修正成功
+    steps = [tool_step(query=f"竞业限制{i}") for i in range(1, 6)]
+    steps.append(final_step(basis=[], status="ok"))  # ok 但无依据 → 校验不过
+    steps.append(final_step(basis=[], status="insufficient_evidence"))
+    calls = scripted(monkeypatch, steps)
+
+    result = await judge.judge_clause(CLAUSE, contract_type="internal", settings=_settings())
+
+    assert result.status == "insufficient_evidence"
+    assert result.repairs == 1
+    assert result.steps == 6
+    assert len(calls) == 7  # 上界：max_steps + 1
+
+
+async def test_repair_never_exceeds_one_extra_call(monkeypatch):
+    """修正只有一次：之后仍非法就判死，不会无限重试。"""
+    steps = [tool_step(query=f"竞业限制{i}") for i in range(1, 6)]
+    steps.append(final_step(basis=[], status="ok"))
+    steps.append(final_step(basis=[], status="ok"))  # 修正后仍然非法
+    steps.append(final_step(basis=[], status="insufficient_evidence"))
+    calls = scripted(monkeypatch, steps)
+
+    result = await judge.judge_clause(CLAUSE, contract_type="internal", settings=_settings())
+
+    assert result.status == "failed"
+    assert result.repairs == 1
+    assert len(calls) == 7

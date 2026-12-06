@@ -57,7 +57,8 @@ class Settings(BaseSettings):
     llm_price_input_per_1k: float = Field(default=0.0, ge=0.0)
     llm_price_output_per_1k: float = Field(default=0.0, ge=0.0)
 
-    # 单次审查的模型调用上限。正常规模（30 条 × 每条约 5 次 + 分类 + 汇总）远低于此值；
+    # 单次审查的模型调用上限。正常规模约 30 条 × 5 次 + 分类 + 汇总 ≈ 150；
+    # 最坏情况是每条都用满 6 步工作 + 1 次修正（30 × 7 + 2 = 212），仍低于此值。
     # 这道闸是给"条款上限或步数被调大"兜底，超出的条款标记为未判定而不是静默丢弃。
     review_max_llm_calls: int = Field(default=240, ge=1)
 
