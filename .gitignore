@@ -56,3 +56,8 @@ docs/demo-script.md
 data/tmp/
 # TMP 不可用时 SQLite 落在工作目录的临时库
 chroma-*.db
+
+# 早期调试时把进程临时目录指到仓库里留下的目录：当前用户读不了，git 扫到会报
+# "Permission denied" 警告。内容未知，不删；只是让 git 不要进去。
+data/ptmp/
+/tmptm7kgzlh/
