@@ -54,6 +54,14 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--oracle", action="store_true")
     parser.add_argument("--no-compare", action="store_true")
     parser.add_argument("--reports-dir", default=str(DEFAULT_REPORTS))
+    # 逐题进度写成 JSON Lines，供界面边跑边读；stdout 仍只给人看
+    parser.add_argument("--progress-jsonl", default=None)
+    # 覆盖配置里的检索口径：界面按历史报告的配置重跑时必须显式传，
+    # 否则子进程读当前 .env，重跑结果会被误当成同配置复测
+    parser.add_argument(
+        "--retrieval-mode", choices=("hybrid", "dense", "bm25"), default=None
+    )
+    parser.add_argument("--hybrid-bm25-weight", type=float, default=None)
     args = parser.parse_args(argv)
     if args.oracle and args.mode != "full":
         parser.error("--oracle 只能与 --mode full 同用")
@@ -75,6 +83,33 @@ def _previous_report(
     if not candidates:
         return None
     return max(candidates, key=lambda path: path.stat().st_mtime)
+
+
+class _Progress:
+    """把逐题进度写成一串 JSON Lines，供界面边跑边读。
+
+    为什么用独立文件而不是 stdout：stdout 同时承载人读的摘要，两种格式混在
+    一起，界面就得靠前缀去猜；独立文件格式稳定，而且进程被中断时已写的行
+    仍然可用——界面据此知道"跑到第几题断的"。
+    """
+
+    def __init__(self, path: Path | None) -> None:
+        self.path = path
+        self.handle = None
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self.handle = path.open("w", encoding="utf-8")
+
+    def emit(self, **fields: object) -> None:
+        if self.handle is None:
+            return
+        self.handle.write(json.dumps(fields, ensure_ascii=False) + "\n")
+        self.handle.flush()
+
+    def close(self) -> None:
+        if self.handle is not None:
+            self.handle.close()
+            self.handle = None
 
 
 def _print_summary(report: dict, report_path: Path) -> None:
@@ -368,6 +403,16 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     settings = get_settings()
+    overrides: dict[str, object] = {}
+    if args.retrieval_mode is not None:
+        overrides["retrieval_mode"] = args.retrieval_mode
+    if args.hybrid_bm25_weight is not None:
+        overrides["hybrid_bm25_weight"] = args.hybrid_bm25_weight
+    if overrides:
+        # Settings 是 lru_cache 的全局单例，这里只改本次进程用的副本；
+        # 报告里的 config 因此记录的是实际生效的口径，而不是环境里的默认值
+        settings = settings.model_copy(update=overrides)
+
     if args.mode == "full" and not settings.llm_api_key:
         print("LLM_API_KEY 未配置，full 模式需要真实模型", file=sys.stderr)
         return 2
@@ -381,10 +426,17 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     depth = max(args.top_k, args.rank_depth)
+    progress = _Progress(Path(args.progress_jsonl) if args.progress_jsonl else None)
+    progress.emit(
+        event="start",
+        total=len(questions),
+        mode=args.mode,
+        dataset=str(dataset_path),
+    )
     results: list[QuestionResult] = []
     hits_by_id: dict[str, list[Hit]] = {}
     try:
-        for question in questions:
+        for index, question in enumerate(questions, 1):
             hits = retriever.retrieve(
                 question.question,
                 question.contract_type,
@@ -392,8 +444,20 @@ def main(argv: list[str] | None = None) -> int:
                 settings,
             )
             hits_by_id[question.id] = hits
-            results.append(build_result(question, hits, args.top_k, args.rank_depth))
+            result = build_result(question, hits, args.top_k, args.rank_depth)
+            results.append(result)
+            progress.emit(
+                event="question",
+                index=index,
+                total=len(questions),
+                id=question.id,
+                recall=round(result.recall, 4),
+                bucket=result.bucket,
+                best_rank=result.best_rank,
+            )
     except Exception as exc:
+        progress.emit(event="error", message=f"{type(exc).__name__}: {exc}")
+        progress.close()
         print(f"检索失败：{type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
 

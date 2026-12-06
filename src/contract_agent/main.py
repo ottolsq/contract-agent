@@ -5,10 +5,12 @@ import time
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field, field_validator
 
 from . import embeddings, vectorstore
 from .citations import build_aliases, validate_citations
@@ -17,7 +19,7 @@ from .evaluation import load_corpus_articles
 from .followup import answer_followup
 from .llm import close_client, stream_chat
 from .prompts import build_messages
-from .retriever import aretrieve
+from .retriever import TracedHit, aretrieve, aretrieve_traced, domains_for
 from .review import review_events
 from .schemas import AskRequest, ChatRequest, FollowupRequest, ReviewRequest
 from .vectorstore import Hit
@@ -322,3 +324,102 @@ async def followup(payload: FollowupRequest) -> dict[str, str]:
 
     _log(event="followup", trace_id=trace_id, clauses=len(payload.report["clauses"]))
     return {"answer": answer}
+
+
+class RetrieveRequest(BaseModel):
+    """检索实验室的请求。
+
+    只服务调试接口、不参与问答与审查主链路，所以模型放在路由旁边而不是 schemas.py。
+    contract_type 交给 FastAPI 用 Literal 校验；mode 不在这里复制合法值清单，
+    由 retriever 统一校验——未知模式会以 ValueError 转成带可读提示的 422。
+    """
+
+    query: str = Field(min_length=1, max_length=20000)
+    contract_type: Literal["internal", "external", "all"] = "all"
+    top_k: int = Field(default=5, ge=1, le=50)
+    mode: str | None = None
+
+    @field_validator("query")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("query 不能为空或仅含空白字符")
+        return value
+
+
+def _traced_hits(traced: list[TracedHit]) -> list[dict[str, object]]:
+    """把追踪结果摊平成前端字段；None 原样输出 null，前端据此显示"—"而不是 0。"""
+    return [
+        {
+            "rank": rank,
+            "law": item.hit.law,
+            "article": item.hit.article,
+            "article_no": item.hit.article_no,
+            "chapter": item.hit.chapter,
+            "domain": item.hit.domain,
+            "similarity": item.hit.similarity,
+            "dense": item.dense,
+            "lexical": item.lexical,
+            "text": item.hit.text,
+        }
+        for rank, item in enumerate(traced, start=1)
+    ]
+
+
+@app.post("/api/retrieve")
+async def retrieve(payload: RetrieveRequest) -> dict[str, object]:
+    """检索实验室：返回一次检索的命中与每条命中的向量 / 词面分量。"""
+    settings = get_settings()
+    started = time.perf_counter()
+
+    try:
+        domains = domains_for(payload.contract_type)
+        # 同步检索里会编码 query 和读 BM25 索引，放到线程里避免阻塞事件循环
+        traced = await aretrieve_traced(
+            payload.query,
+            payload.contract_type,
+            payload.top_k,
+            settings,
+            payload.mode,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        _log(
+            event="retrieve_failed",
+            contract_type=payload.contract_type,
+            mode=payload.mode,
+            error=type(exc).__name__,
+        )
+        raise HTTPException(status_code=500, detail="检索失败，请稍后重试") from exc
+
+    elapsed_ms = round((time.perf_counter() - started) * 1000)
+
+    # 空结果要区分"索引没建"和"确实没匹配到"，与 /api/ask/stream 的既有判断保持一致
+    if not traced and vectorstore.count(settings) == 0:
+        _log(event="index_empty", contract_type=payload.contract_type)
+        raise HTTPException(
+            status_code=503,
+            detail="知识库索引为空，请先运行 scripts/build_index.py --rebuild",
+        )
+
+    mode = payload.mode or settings.retrieval_mode
+    _log(
+        event="retrieve_traced",
+        contract_type=payload.contract_type,
+        mode=mode,
+        top_k=payload.top_k,
+        domains=list(domains),
+        hits=len(traced),
+        elapsed_ms=elapsed_ms,
+    )
+    return {
+        "query": payload.query,
+        "contract_type": payload.contract_type,
+        "mode": mode,
+        "top_k": payload.top_k,
+        "domains": list(domains),
+        "elapsed_ms": elapsed_ms,
+        "hits": _traced_hits(traced),
+    }

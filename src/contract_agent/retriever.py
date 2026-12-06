@@ -10,13 +10,16 @@
 
 融合口径：两路各自 min-max 归一化到 [0,1] 后加权求和（BM25 权重见配置）。
 必须先归一化再相加——余弦相似度和 BM25 分数的量纲完全不同，直接相加无意义。
+
+retrieve_traced 在不改变 retrieve 结果的前提下额外给出两路分量（检索实验室用），
+排序与 retrieve 共用同一套融合实现，避免两份口径漂移。
 """
 
 from __future__ import annotations
 
 import asyncio
 from collections.abc import Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from . import bm25, embeddings, vectorstore
 from .bm25 import Doc
@@ -31,6 +34,19 @@ DOMAIN_PRESETS: dict[str, tuple[str, ...]] = {
 
 MODES = ("hybrid", "dense", "bm25")
 ALL_DOMAINS = ("labor", "civil", "tech")
+
+
+@dataclass(frozen=True)
+class TracedHit:
+    """命中及其两路分量，供前端看清一条结果是被向量还是被词面捞上来的。
+
+    `dense` / `lexical` 为 None 表示该命中根本没有出现在这一路，而不是"得了 0 分"：
+    0 是参与过排序但分量很低，None 是这一路没给出这条候选。两者语义不同，不能互相填充。
+    """
+
+    hit: Hit
+    dense: float | None
+    lexical: float | None
 
 
 def domains_for(contract_type: str) -> tuple[str, ...]:
@@ -77,45 +93,119 @@ def _bm25(query: str, domains: Sequence[str], settings: Settings) -> list[tuple[
     return bm25.rank(query, domains, settings.laws_jsonl)
 
 
-def _fuse(
+@dataclass(frozen=True)
+class _FusedCandidate:
+    """融合中间结果：命中、融合分与两路分量放在一起，供两条检索入口共用。"""
+
+    payload: Hit | Doc
+    score: float
+    dense: float | None
+    lexical: float | None
+
+
+def _fuse_candidates(
     query: str,
     domains: Sequence[str],
     top_k: int,
     settings: Settings,
-) -> list[Hit]:
+) -> tuple[list[_FusedCandidate], bool]:
+    """执行 hybrid 融合，返回候选与「是否真的融合过」。
+
+    词面为空时历史行为是直接返回向量结果、不做归一化（否则同分或单条候选会被
+    _min_max 压成 0，正确答案反而被丢掉），所以这条分支单独标出来，让调用方
+    原样交付向量命中，而不是二次 round 改变 retrieve 的返回值。
+    """
     weight = settings.hybrid_bm25_weight
     candidates = max(top_k, settings.hybrid_candidates)
 
     dense = _dense(query, domains, candidates, settings)
     lexical = _bm25(query, domains, settings)
     if not lexical:
-        return dense[:top_k]
+        return (
+            [
+                _FusedCandidate(
+                    payload=hit,
+                    score=hit.similarity,
+                    dense=hit.similarity,
+                    lexical=None,
+                )
+                for hit in dense[:top_k]
+            ],
+            False,
+        )
 
     fused: dict[tuple[str, int], float] = {}
     payload: dict[tuple[str, int], Hit | Doc] = {}
+    dense_part: dict[tuple[str, int], float] = {}
+    lexical_part: dict[tuple[str, int], float] = {}
 
     for doc, score in lexical:
         key = (doc.law, doc.article_no)
         fused[key] = weight * score
         payload[key] = doc
+        lexical_part[key] = score
 
     for hit, norm in zip(dense, _min_max([h.similarity for h in dense])):
         key = (hit.law, hit.article_no)
         fused[key] = fused.get(key, 0.0) + (1.0 - weight) * norm
         payload.setdefault(key, hit)
+        # 分量跟 payload 取同一条：dense 列表里若有重复键，只记首次出现的那条
+        dense_part.setdefault(key, norm)
 
     ordered = sorted(fused.items(), key=lambda item: (-item[1], item[0][0], item[0][1]))
-    return [_hit(payload[key], score) for key, score in ordered[:top_k]]
+    return (
+        [
+            _FusedCandidate(
+                payload=payload[key],
+                score=score,
+                dense=dense_part.get(key),
+                lexical=lexical_part.get(key),
+            )
+            for key, score in ordered[:top_k]
+        ],
+        True,
+    )
 
 
-def retrieve_domains(
+def _fused_hits(candidates: Sequence[_FusedCandidate], fused: bool) -> list[Hit]:
+    """把融合候选还原成 Hit；空词面分支原样返回向量命中，不做二次 round。"""
+    if not fused:
+        return [item.payload for item in candidates if isinstance(item.payload, Hit)]
+    return [_hit(item.payload, item.score) for item in candidates]
+
+
+def _fuse(
     query: str,
     domains: Sequence[str],
-    top_k: int = 5,
-    settings: Settings | None = None,
-    mode: str | None = None,
+    top_k: int,
+    settings: Settings,
 ) -> list[Hit]:
-    """在给定法域集合内检索。工具层用它支持"模型自选法域"，但仍受调用方约束。"""
+    candidates, fused = _fuse_candidates(query, domains, top_k, settings)
+    return _fused_hits(candidates, fused)
+
+
+def _fuse_traced(
+    query: str,
+    domains: Sequence[str],
+    top_k: int,
+    settings: Settings,
+) -> list[TracedHit]:
+    candidates, fused = _fuse_candidates(query, domains, top_k, settings)
+    hits = _fused_hits(candidates, fused)
+    return [
+        TracedHit(hit=hit, dense=item.dense, lexical=item.lexical)
+        for hit, item in zip(hits, candidates)
+    ]
+
+
+def _resolve(
+    query: str,
+    domains: Sequence[str],
+    top_k: int,
+    settings: Settings | None,
+    mode: str | None,
+) -> tuple[Settings, str, tuple[str, ...]]:
+    """参数校验 + 模式解析 + 法域去重。检索入口共用同一套规则，不各自实现一遍。"""
     if not query.strip():
         raise ValueError("query 不能为空")
     if top_k <= 0:
@@ -132,6 +222,18 @@ def retrieve_domains(
         raise ValueError(f"未知检索模式 {resolved!r}，可选：{', '.join(MODES)}")
 
     ordered = tuple(dict.fromkeys(domains))  # 去重且保持调用方顺序
+    return settings, resolved, ordered
+
+
+def retrieve_domains(
+    query: str,
+    domains: Sequence[str],
+    top_k: int = 5,
+    settings: Settings | None = None,
+    mode: str | None = None,
+) -> list[Hit]:
+    """在给定法域集合内检索。工具层用它支持"模型自选法域"，但仍受调用方约束。"""
+    settings, resolved, ordered = _resolve(query, domains, top_k, settings, mode)
     if resolved == "dense":
         return _dense(query, ordered, top_k, settings)
     if resolved == "bm25":
@@ -158,3 +260,46 @@ async def aretrieve(
     mode: str | None = None,
 ) -> list[Hit]:
     return await asyncio.to_thread(retrieve, query, contract_type, top_k, settings, mode)
+
+
+def retrieve_traced(
+    query: str,
+    contract_type: str = "all",
+    top_k: int = 5,
+    settings: Settings | None = None,
+    mode: str | None = None,
+) -> list[TracedHit]:
+    """按合同类型检索，并给出每条命中的两路分量。
+
+    排序、去重与 hit.similarity 与 retrieve 完全一致（共用融合内部实现，不另算一遍）。
+    dense 模式只有 dense 分量，bm25 模式只有 lexical 分量，另一路为 None。
+    hybrid 下两路都是归一化后的分量：lexical 直接取 BM25 分数（bm25 已在域内做过
+    min-max），dense 取相似度经 _min_max 归一化后的值；只出现在一路的命中另一路为
+    None 而不是 0。
+    """
+    settings, resolved, ordered = _resolve(
+        query, domains_for(contract_type), top_k, settings, mode
+    )
+    if resolved == "dense":
+        return [
+            TracedHit(hit=hit, dense=hit.similarity, lexical=None)
+            for hit in _dense(query, ordered, top_k, settings)
+        ]
+    if resolved == "bm25":
+        return [
+            TracedHit(hit=_hit(doc, score), dense=None, lexical=score)
+            for doc, score in _bm25(query, ordered, settings)[:top_k]
+        ]
+    return _fuse_traced(query, ordered, top_k, settings)
+
+
+async def aretrieve_traced(
+    query: str,
+    contract_type: str = "all",
+    top_k: int = 5,
+    settings: Settings | None = None,
+    mode: str | None = None,
+) -> list[TracedHit]:
+    return await asyncio.to_thread(
+        retrieve_traced, query, contract_type, top_k, settings, mode
+    )
