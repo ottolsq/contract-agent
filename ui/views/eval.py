@@ -473,7 +473,10 @@ def _render_live_run(report: dict[str, Any]) -> None:
     if not st.button("开始重跑", key="eval_rerun"):
         return
 
-    progress_path = REPO_ROOT / "data" / "tmp" / "eval-progress.jsonl"
+    # 每次运行一套独立文件：并发会话不会互相覆盖进度与日志
+    run_dir = REPO_ROOT / "data" / "tmp"
+    eval_runner.cleanup_stale(run_dir)
+    progress_path = eval_runner.new_progress_path(run_dir)
     bar = st.progress(0.0, text="启动中…")
     live = st.empty()
     counters = {"miss": 0, "done": 0}
@@ -515,7 +518,8 @@ def _render_live_run(report: dict[str, Any]) -> None:
         st.code(eval_runner.read_log(progress_path)[-2000:] or "（没有输出）", language="text")
         return
 
-    store.clear_cache()
+    # 不用 clear_cache()：缓存键带纳秒 mtime 与文件大小，新报告会自动被重新解析，
+    # 其余报告继续用缓存。清空一次等于把上百份报告的钱再付一遍。
     st.session_state["eval_jump_latest"] = True
     st.rerun()
 

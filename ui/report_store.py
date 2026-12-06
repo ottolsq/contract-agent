@@ -14,9 +14,9 @@ from __future__ import annotations
 
 import json
 import re
+from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime
-from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -116,18 +116,48 @@ def discover(reports_dir: Path) -> list[RunRef]:
     return runs
 
 
-@lru_cache(maxsize=32)
-def _load_cached(path_text: str, mtime: float) -> dict[str, Any]:
-    return json.loads(Path(path_text).read_text(encoding="utf-8"))
+_CACHE_MAXSIZE = 512
+# 值类型是 dict（读成功）或 None（读失败）。失败也要缓存：
+# 一份坏报告如果每次都重新解析、重新抛错，每轮交互都白付一次解析成本。
+_CACHE: OrderedDict[tuple[str, int, int], dict[str, Any] | None] = OrderedDict()
+
+
+def _read(path_text: str, signature: tuple[str, int, int]) -> dict[str, Any] | None:
+    cached = _CACHE.get(signature)
+    if cached is not None or signature in _CACHE:
+        _CACHE.move_to_end(signature)
+        return cached
+    try:
+        data = json.loads(Path(path_text).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        # json.JSONDecodeError 与 UnicodeDecodeError 都是 ValueError 的子类
+        data = None
+    _CACHE[signature] = data
+    if len(_CACHE) > _CACHE_MAXSIZE:
+        _CACHE.popitem(last=False)
+    return data
+
+
+def _signature(run: RunRef) -> tuple[str, int, int]:
+    """缓存键：路径 + 修改时间（纳秒）+ 大小。
+
+    用纳秒而不是秒：评测跑完后立刻写下一份报告，秒级 mtime 会相同，
+    于是"新报告"命中旧缓存。这也是以前每次写完报告都得 clear_cache() 的原因。
+    """
+    stat = run.path.stat()
+    return (str(run.path), stat.st_mtime_ns, stat.st_size)
 
 
 def load(run: RunRef) -> dict[str, Any]:
-    return _load_cached(str(run.path), run.path.stat().st_mtime)
+    data = _read(str(run.path), _signature(run))
+    if data is None:
+        raise ValueError(f"报告读不出来：{run.path.name}")
+    return data
 
 
 def clear_cache() -> None:
-    """报告被重新生成后调用：mtime 相同但内容变了的极端情况也能读到新数据。"""
-    _load_cached.cache_clear()
+    """兜底：正常不需要调用——缓存键带纳秒 mtime 与文件大小，重写报告会自动失效。"""
+    _CACHE.clear()
 
 
 def try_load(run: RunRef) -> dict[str, Any] | None:
@@ -135,12 +165,11 @@ def try_load(run: RunRef) -> dict[str, Any] | None:
 
     历史报告可能被手工改过、传输中断或写到一半，JSON 解析会抛
     JSONDecodeError / UnicodeDecodeError。这里把"读不了"降级成"这一份跳过"，
-    由调用方决定是提示还是忽略。
+    由调用方决定是提示还是忽略。读失败也被缓存，坏报告不会每轮交互都重解析一遍。
     """
     try:
-        return load(run)
-    except (OSError, ValueError):
-        # json.JSONDecodeError 与 UnicodeDecodeError 都是 ValueError 的子类
+        return _read(str(run.path), _signature(run))
+    except OSError:
         return None
 
 

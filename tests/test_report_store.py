@@ -317,3 +317,54 @@ def test_trend_ignores_runs_with_a_different_config(tmp_path):
     points = store.trend(runs, key="recall_micro", like=current)
 
     assert [value for _moment, value in points] == [0.77]  # 只剩同配置的那次
+
+
+def test_rewritten_report_is_read_fresh_without_clear_cache(tmp_path):
+    """同一秒内重写报告也要读到新内容：缓存键带纳秒 mtime 与大小（P2-16）。"""
+    path = tmp_path / "2026-11-15-120000-eval_v2.json"
+    path.write_text(json.dumps(_report(recall=0.5)), encoding="utf-8")
+    run = store.discover(tmp_path)[0]
+
+    first = store.load(run)
+    # 立刻重写：秒级 mtime 可能相同，旧实现必须靠 clear_cache() 才看得到
+    path.write_text(json.dumps(_report(recall=0.9)), encoding="utf-8")
+    second = store.load(run)
+
+    assert first["metrics"]["recall_micro"] == 0.5
+    assert second["metrics"]["recall_micro"] == 0.9
+
+
+def test_unreadable_report_is_parsed_once(tmp_path, monkeypatch):
+    """坏报告只解析一次：失败结果也要缓存，否则每轮交互都白付一次解析。"""
+    path = tmp_path / "2026-11-15-120000-eval_v2.json"
+    path.write_text("{not json", encoding="utf-8")
+    run = store.discover(tmp_path)[0]
+
+    calls = {"n": 0}
+    real_loads = store.json.loads
+
+    def counting_loads(text, *args, **kwargs):
+        calls["n"] += 1
+        return real_loads(text, *args, **kwargs)
+
+    monkeypatch.setattr(store.json, "loads", counting_loads)
+
+    assert store.try_load(run) is None
+    assert store.try_load(run) is None
+
+    assert calls["n"] == 1
+
+
+def test_cache_does_not_grow_without_bound(tmp_path, monkeypatch):
+    """缓存有上界：报告再多也不会无限吃内存。"""
+    monkeypatch.setattr(store, "_CACHE_MAXSIZE", 2)
+    store.clear_cache()
+    for index in range(5):
+        (tmp_path / f"2026-11-15-1200{index:02d}-eval_v2.json").write_text(
+            json.dumps(_report()), encoding="utf-8"
+        )
+
+    for run in store.discover(tmp_path):
+        store.load(run)
+
+    assert len(store._CACHE) <= 2

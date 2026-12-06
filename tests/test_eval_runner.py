@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -169,3 +171,57 @@ def test_to_args_omits_overrides_when_report_says_nothing(tmp_path):
 
     assert "--retrieval-mode" not in args
     assert "--hybrid-bm25-weight" not in args
+
+
+def test_each_run_gets_its_own_progress_path(tmp_path):
+    """并发跑两次不能共用一份进度文件（P2-17）。"""
+    first = eval_runner.new_progress_path(tmp_path)
+    second = eval_runner.new_progress_path(tmp_path)
+
+    assert first != second
+    assert first.name.startswith(eval_runner.PROGRESS_PREFIX)
+    assert first.suffix == ".jsonl"
+
+
+def test_log_follows_its_own_run(tmp_path):
+    """日志跟着进度文件走：两次运行的日志不会互相覆盖。"""
+    first = eval_runner.new_progress_path(tmp_path)
+    second = eval_runner.new_progress_path(tmp_path)
+
+    assert eval_runner.log_path_for(first) != eval_runner.log_path_for(second)
+    assert eval_runner.log_path_for(first).with_suffix(".jsonl") == first
+
+    eval_runner.log_path_for(first).write_text("first run", encoding="utf-8")
+    eval_runner.log_path_for(second).write_text("second run", encoding="utf-8")
+
+    assert eval_runner.read_log(first) == "first run"
+    assert eval_runner.read_log(second) == "second run"
+
+
+def test_cleanup_stale_removes_old_runs_only(tmp_path):
+    stale = eval_runner.new_progress_path(tmp_path)
+    stale.write_text("", encoding="utf-8")
+    eval_runner.log_path_for(stale).write_text("", encoding="utf-8")
+    fresh = eval_runner.new_progress_path(tmp_path)
+    fresh.write_text("", encoding="utf-8")
+
+    old = time.time() - eval_runner.STALE_SECONDS - 60
+    os.utime(stale, (old, old))
+    os.utime(eval_runner.log_path_for(stale), (old, old))
+
+    removed = eval_runner.cleanup_stale(tmp_path)
+
+    assert removed == 2
+    assert not stale.exists()
+    assert fresh.exists()
+
+
+def test_cleanup_stale_also_removes_legacy_shared_files(tmp_path):
+    """历史遗留的固定文件名（并发串味的来源）也要清掉。"""
+    legacy = tmp_path / "eval-progress.jsonl"
+    legacy.write_text("", encoding="utf-8")
+    old = time.time() - eval_runner.STALE_SECONDS - 60
+    os.utime(legacy, (old, old))
+
+    assert eval_runner.cleanup_stale(tmp_path) == 1
+    assert not legacy.exists()

@@ -15,6 +15,7 @@ import os
 import subprocess
 import sys
 import time
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,7 +23,49 @@ from typing import Any
 
 POLL_INTERVAL = 0.35
 DEFAULT_TIMEOUT = 1800.0
-LOG_NAME = "eval-run.log"
+# 进度与日志的文件名形如 eval-progress-20261206-181532-a1b2c3.jsonl / .log
+PROGRESS_PREFIX = "eval-progress-"
+STALE_SECONDS = 86400.0
+
+
+def new_progress_path(base_dir: Path) -> Path:
+    """给这一次运行一套独立的进度文件。
+
+    以前用固定的 eval-progress.jsonl：同一台机器开两个界面会话，后启动的会把
+    先启动的进度覆盖掉，两边的进度条显示的其实是同一份数据。
+    """
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    return base_dir / f"{PROGRESS_PREFIX}{stamp}-{uuid.uuid4().hex[:6]}.jsonl"
+
+
+def log_path_for(progress_path: Path) -> Path:
+    """日志跟着进度文件走：每个 run 一个日志，不共用。"""
+    return progress_path.with_suffix(".log")
+
+
+def cleanup_stale(base_dir: Path, *, max_age_seconds: float = STALE_SECONDS) -> int:
+    """删掉超过一天的本模块临时文件（进度 + 日志），返回删除个数。
+
+    历史遗留的固定文件名 eval-progress.jsonl / eval-run.log 也一并清掉。
+    """
+    patterns = (
+        f"{PROGRESS_PREFIX}*.jsonl",
+        f"{PROGRESS_PREFIX}*.log",
+        "eval-progress.jsonl",
+        "eval-run.log",
+    )
+    cutoff = time.time() - max_age_seconds
+    removed = 0
+    for pattern in patterns:
+        for path in base_dir.glob(pattern):
+            try:
+                if path.stat().st_mtime >= cutoff:
+                    continue
+                path.unlink()
+                removed += 1
+            except OSError:
+                continue
+    return removed
 
 
 @dataclass(frozen=True)
@@ -112,7 +155,7 @@ def run_evaluation(
     script = script.resolve()
     progress_path = progress_path.resolve()
     workdir = (workdir or script.parent.parent).resolve()
-    log_path = progress_path.with_name(LOG_NAME)
+    log_path = log_path_for(progress_path)
     progress_path.parent.mkdir(parents=True, exist_ok=True)
     progress_path.write_text("", encoding="utf-8")
 
@@ -168,7 +211,7 @@ def run_evaluation(
 
 def read_log(progress_path: Path, *, limit: int = 4000) -> str:
     """子进程输出尾巴，用于在界面上展示失败原因。"""
-    path = progress_path.with_name(LOG_NAME)
+    path = log_path_for(progress_path)
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
