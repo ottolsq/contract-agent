@@ -1,5 +1,6 @@
 """条款拆分：编号格式识别、误命中防护、offset 回溯、超长切分。"""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -195,3 +196,63 @@ def test_preamble_before_first_clause_is_kept():
     assert len(result.clauses) == 3
     assert "合同编号：A-1" in result.clauses[0].text
     assert result.clauses[0].start == 0
+
+
+CONTRACT_WITH_SECTIONS = """第一条 本合同期限为一年。
+
+二、工作内容和工作地点
+
+第二条 乙方从事技术开发工作。
+
+三、劳动报酬
+
+第三条 甲方按月支付工资。
+"""
+
+
+def test_section_heading_belongs_to_the_next_clause():
+    """区段标题划给下一条，不再挂在上一条尾巴上（P2-9）。"""
+    result = split_clauses(CONTRACT_WITH_SECTIONS)
+
+    assert [clause.clause_no for clause in result.clauses] == ["第一条", "第二条", "第三条"]
+    # 上一条的正文干净了
+    assert not result.clauses[0].text.endswith("工作内容和工作地点")
+    # 标题落到下一条开头
+    assert result.clauses[1].text.startswith("二、工作内容和工作地点")
+    assert result.clauses[2].text.startswith("三、劳动报酬")
+
+
+def test_section_heading_move_keeps_offsets_and_loses_no_text():
+    result = split_clauses(CONTRACT_WITH_SECTIONS)
+    source = CONTRACT_WITH_SECTIONS.replace("\r\n", "\n")
+
+    assert all(source[clause.start : clause.end] == clause.text for clause in result.clauses)
+    # 每个标题只出现一次，且没有被吞掉
+    for heading in ("二、工作内容和工作地点", "三、劳动报酬"):
+        assert sum(clause.text.count(heading) for clause in result.clauses) == 1
+
+
+def test_labor_sample_has_no_heading_left_on_the_previous_clause():
+    text = LABOR_SAMPLE.read_text(encoding="utf-8")
+    result = split_clauses(text)
+
+    for clause in result.clauses:
+        last_line = clause.text.splitlines()[-1]
+        assert not re.match(r"^[一二三四五六七八九十]+、", last_line), (
+            f"{clause.clause_no} 末尾仍带出区段标题：{last_line}"
+        )
+
+    led = [clause for clause in result.clauses if re.match(r"^[一二三四五六七八九十]+、", clause.text)]
+    assert len(led) == 9
+    assert all(text[clause.start : clause.end] == clause.text for clause in result.clauses)
+
+
+def test_chinese_numeral_mode_still_treats_headings_as_clauses():
+    """一、二、本身就是编号时，标题就是条款起点，不能再往后挪。"""
+    text = "一、甲方的义务\n甲方付款。\n\n二、乙方的义务\n乙方交付。\n"
+    result = split_clauses(text)
+
+    assert result.method == "chinese-numeral"
+    assert [clause.clause_no for clause in result.clauses] == ["一", "二"]
+    assert result.clauses[0].text.startswith("一、")
+    assert result.clauses[1].text.startswith("二、")

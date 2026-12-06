@@ -94,6 +94,43 @@ def _detect(text: str, pattern: re.Pattern[str], minimum: int) -> list[tuple[str
     return spans
 
 
+# 区段标题：紧贴在条款前的一行"五、社会保险和福利待遇"。只用在"第X条"与"1."两种
+# 编号模式下——"一、二、"本身就是编号时，标题就是条款起点，不需要再挪。
+_SECTION_HEADING_TAIL = re.compile(
+    rf"(?m)^[ \t\u3000]*[{_CN_NUM}]{{1,3}}、[^\n]*\n(?:[ \t\u3000]*\n)*\Z"
+)
+
+
+def _section_heading_start(source: str, start: int) -> int | None:
+    """条款起点之前若紧贴一个区段标题，返回该标题的行首偏移。"""
+    match = _SECTION_HEADING_TAIL.search(source, 0, start)
+    return match.start() if match else None
+
+
+def _attached_boundaries(source: str, boundaries: list[int]) -> list[int]:
+    """把紧贴条款的区段标题划给**下一条**。
+
+    不挪的话标题会落在上一条末尾：实测劳动合同里 9 条都带出了下一节的标题
+    （"第八条 … 五、社会保险和福利待遇"），判定模型于是拿到一段不属于该条的
+    上下文，其中一条因此步数耗尽失败。标题划给下一条既清掉上一条的脏尾巴，
+    又给下一条一个"这一节讲什么"的提示。
+    """
+    adjusted = [boundaries[0]]
+    for index in range(1, len(boundaries)):
+        heading = _section_heading_start(source, boundaries[index])
+        previous = adjusted[-1]
+        if (
+            heading is None
+            or heading <= previous
+            # 上一条会因此变成空文本时不动，宁可留着标题也不丢一条
+            or not source[previous:heading].strip()
+        ):
+            adjusted.append(boundaries[index])
+        else:
+            adjusted.append(heading)
+    return adjusted
+
+
 def _cut_tail(text: str, tail_start: int) -> int:
     """最后一条之后裁掉签署块，返回截断位置。"""
     tail = text[tail_start:]
@@ -185,6 +222,12 @@ def split_clauses(text: str, *, max_chars: int = MAX_CLAUSE_CHARS) -> SplitResul
         return SplitResult(clauses=tuple(pieces), method="single-chunked")
 
     boundaries = [start for _, start in spans]
+    if method != "chinese-numeral":
+        boundaries = _attached_boundaries(source, boundaries)
+        spans = [
+            (raw_no, start)
+            for (raw_no, _), start in zip(spans, boundaries, strict=True)
+        ]
     tail_limit = _cut_tail(source, boundaries[-1])
     bounds = boundaries[1:] + [tail_limit]
 

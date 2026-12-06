@@ -494,3 +494,35 @@ async def test_review_stops_judging_when_the_call_budget_is_spent(store, monkeyp
     assert statuses == ["ok", "ok", "failed"]
     assert "调用预算" in report["clauses"][2]["failure_reason"]
     assert any("调用预算" in (item.get("reason") or "") for item in report["failures"])
+
+
+async def test_checkpoint_from_the_old_splitter_is_replaced_and_rejudged(stubs):
+    """P2-9 改了切分口径：旧断点里"标题挂在上一条末尾"的正文必须被替换并重判。"""
+    contract = (
+        "第一条 本合同期限为一年。\n"
+        "\n"
+        "二、工作内容和工作地点\n"
+        "\n"
+        "第二条 乙方从事技术开发工作。\n"
+    )
+    # 模拟旧切分的产物：标题留在了第一条末尾
+    legacy = _legacy_store(
+        contract,
+        [
+            ("第一条", "第一条 本合同期限为一年。\n\n二、工作内容和工作地点"),
+            ("第二条", "第二条 乙方从事技术开发工作。"),
+        ],
+    )
+
+    stubs["judge"] = 0
+    events = await _collect(legacy, contract=contract)
+
+    report = events[-1].payload["report"]
+    texts = [clause["text"] for clause in report["clauses"]]
+
+    assert texts[0] == "第一条 本合同期限为一年。"
+    assert texts[1].startswith("二、工作内容和工作地点")
+    # 标题挪位会同时改两条的正文：上一条摘掉标题、下一条新增标题，
+    # 两个缓存键都失效，所以两条都要重判——这正是"改切分要重跑受影响合同"的含义
+    assert stubs["judge"] == 2
+    assert legacy.state["clauses"][1]["text"].startswith("二、工作内容和工作地点")
