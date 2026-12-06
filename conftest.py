@@ -21,12 +21,20 @@ FALLBACK_ROOT = Path(__file__).resolve().parent / "data" / "tmp"
 
 
 def _usable(path: Path) -> bool:
-    """能否在该路径下创建并删除子目录（pytest 会反复这样做）。"""
-    probe = path / ".pytest-write-probe"
+    """能否在该路径下建目录、写文件并删除（pytest 会反复这样做）。
+
+    只探目录不够：本机 DSH 沙箱的临时目录上，建子目录成功、建文件却报
+    Permission denied，而 pytest 的 basetemp 第一步就是写 `.lock` 文件。
+    """
+    probe_dir = path / f".pytest-probe-{uuid.uuid4().hex[:6]}"
     try:
         path.mkdir(parents=True, exist_ok=True)
-        probe.mkdir(exist_ok=True)
-        probe.rmdir()
+        # 复刻 pytest 的真实动作：先按 0o700 建 basetemp 子目录，再往里写 .lock
+        probe_dir.mkdir(mode=0o700)
+        lock = probe_dir / ".lock"
+        lock.write_text("ok", encoding="utf-8")
+        lock.unlink()
+        probe_dir.rmdir()
         return True
     except OSError:
         return False
@@ -62,6 +70,10 @@ def pytest_configure(config) -> None:
     tmp_home.mkdir(parents=True, exist_ok=True)
     os.environ["TMP"] = str(tmp_home)
     os.environ["TEMP"] = str(tmp_home)
+    # 只改环境变量不够：pytest 在 configure 之前就调过 gettempdir()，
+    # 结果被缓存在 tempfile.tempdir 里，之后 new 出来的 TemporaryDirectory
+    # 仍指向不可清理的系统临时目录，退出时抛 PermissionError，把退出码变成 1。
+    tempfile.tempdir = str(tmp_home)
     # 每次用全新路径：pytest 会在 session 开始时 rmtree(basetemp)，
     # 复用旧路径会在权限异常时直接失败；新路径不存在，删除是空操作。
     fresh = FALLBACK_ROOT / f"pytest-{os.getpid()}-{uuid.uuid4().hex[:6]}"
