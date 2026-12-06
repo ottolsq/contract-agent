@@ -205,6 +205,8 @@ uv run python scripts/evaluate.py --mode classify
 
 ## 检索：为什么是混合
 
+**可选：查询改写**（`QUERY_REWRITE=fuse`）。口语问题先改写一次成法条术语，再与原查询各检索一次、按名次融合。100 题实测 Recall 0.8348 → 0.8783、未召回 6 → 2，逐题救回 4 道、提升 15 道、无丢失；代价是每题一次模型调用（约 178 tokens）。只做替换（`replace`）会拖后原本靠前的题，所以建议用 `fuse`。默认关闭，评测见 `docs/test-records.md`。
+
 `RETRIEVAL_MODE` 可选 `hybrid`（默认）/ `dense` / `bm25`。
 
 W3 基线暴露出 4 道完全召不回的题（labor-02 / civil-10 / tech-01 / tech-09）。逐条排查后排除了索引缺失、切分错误和域过滤，结论是**词汇鸿沟**：问题用口语描述（"离职后不得从事同类业务""业务员超越授权"），法条用术语（"竞业限制""无权代理"），512 维向量跨不过去。而这 4 题的期望法条词面重合率都高于被误排到 top1 的条文——信号在，是排序丢了它。
@@ -434,7 +436,7 @@ uv run pytest
 
 CI 在 push 与 PR 上跑同样三件事：`uv sync --frozen`（lock 不一致直接失败）、`pytest`（内含 ruff 门禁）、`scripts/check_status.py` 与 `scripts/check_code.py`。
 
-473 个用例，分三十五类：
+486 个用例，分三十五类：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性——v1 冻结为 30 条；v2 为 100 条且**完整包含 v1 未漂移**、`source` 标注 30/70、领域分布、期望法条存在性

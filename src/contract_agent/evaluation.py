@@ -23,6 +23,9 @@ CONFIG_KEYS = (
     "retrieval_mode",
     # 混合检索权重同理：0.3 与 0.7 是两次不同的实验，不能当同配置回归
     "hybrid_bm25_weight",
+    # 查询改写同样会改变实验条件；关闭时该键不写入报告，
+    # 这样旧报告与"关闭改写"的新报告仍然可比
+    "query_rewrite",
 )
 
 
@@ -53,6 +56,8 @@ class QuestionResult:
     oracle_answer: str | None = None
     oracle_hit: bool | None = None
     oracle_error: str | None = None
+    # 开了查询改写时记下实际用于检索的查询，便于逐题复盘；没开就是空串
+    rewritten: str = ""
 
 
 def load_dataset(path: Path) -> list[EvalQuestion]:

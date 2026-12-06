@@ -357,6 +357,54 @@ def retrieve(
     return retrieve_domains(query, domains_for(contract_type), top_k, settings, mode)
 
 
+def fuse_ranked(result_lists: Sequence[Sequence[Hit]], top_k: int) -> list[Hit]:
+    """按名次融合多路检索结果（reciprocal rank fusion，k=60）。
+
+    为什么不用分数：两路是同一套检索、只是查询不同，但同一个分数在不同查询下
+    含义不同；名次是可比的口径，也不需要标定。同一法条被多路命中会累加，
+    于是"两路都认为相关"的排在最前。
+    """
+    scores: dict[tuple[str, int], float] = {}
+    payload: dict[tuple[str, int], Hit] = {}
+    for hits in result_lists:
+        for rank, hit in enumerate(hits, 1):
+            key = (hit.law, hit.article_no)
+            scores[key] = scores.get(key, 0.0) + 1.0 / (60 + rank)
+            payload.setdefault(key, hit)
+    ordered = sorted(scores.items(), key=lambda item: (-item[1], item[0][0], item[0][1]))
+    return [payload[key] for key, _score in ordered[:top_k]]
+
+
+def fuse_traced(result_lists: Sequence[Sequence[TracedHit]], top_k: int) -> list[TracedHit]:
+    """与 fuse_ranked 同一套名次口径，只是保留两路分量。
+
+    同一法条被两路命中时保留名次更靠前那份的分量——它解释的是"这条为什么被捞上来"。
+    """
+    scores: dict[tuple[str, int], float] = {}
+    payload: dict[tuple[str, int], TracedHit] = {}
+    for traced in result_lists:
+        for rank, item in enumerate(traced, 1):
+            key = (item.hit.law, item.hit.article_no)
+            scores[key] = scores.get(key, 0.0) + 1.0 / (60 + rank)
+            payload.setdefault(key, item)
+    ordered = sorted(scores.items(), key=lambda item: (-item[1], item[0][0], item[0][1]))
+    return [payload[key] for key, _score in ordered[:top_k]]
+
+
+async def _fetch_all(
+    queries: Sequence[str], contract_type: str, top_k: int, settings: Settings, mode: str | None
+) -> list[list[Hit]]:
+    """并发跑多路检索；多线程里都是 CPU/IO 混合，够用。"""
+    return list(
+        await asyncio.gather(
+            *(
+                asyncio.to_thread(retrieve, query, contract_type, top_k, settings, mode)
+                for query in queries
+            )
+        )
+    )
+
+
 async def aretrieve(
     query: str,
     contract_type: str = "all",
@@ -364,7 +412,26 @@ async def aretrieve(
     settings: Settings | None = None,
     mode: str | None = None,
 ) -> list[Hit]:
-    return await asyncio.to_thread(retrieve, query, contract_type, top_k, settings, mode)
+    resolved = settings or get_settings()
+    strategy = resolved.query_rewrite
+    if strategy == "off":
+        return await asyncio.to_thread(
+            retrieve, query, contract_type, top_k, resolved, mode
+        )
+
+    from .rewrite import rewrite_query  # 延迟导入：不开改写的人不该为它加载模块
+
+    rewritten = await rewrite_query(query, resolved)
+    if strategy == "replace" or rewritten == query:
+        return await asyncio.to_thread(
+            retrieve, rewritten, contract_type, top_k, resolved, mode
+        )
+
+    # fuse：原查询与改写查询各取一份，按名次融合。
+    # 只取 top_k 会让两路都"差一点"的条目落选，所以每路多取一些再截断。
+    depth = max(top_k, top_k * 2)
+    lists = await _fetch_all((query, rewritten), contract_type, depth, resolved, mode)
+    return fuse_ranked(lists, top_k)
 
 
 def retrieve_traced(
@@ -405,6 +472,29 @@ async def aretrieve_traced(
     settings: Settings | None = None,
     mode: str | None = None,
 ) -> list[TracedHit]:
-    return await asyncio.to_thread(
-        retrieve_traced, query, contract_type, top_k, settings, mode
+    resolved = settings or get_settings()
+    strategy = resolved.query_rewrite
+    if strategy == "off":
+        return await asyncio.to_thread(
+            retrieve_traced, query, contract_type, top_k, resolved, mode
+        )
+
+    from .rewrite import rewrite_query
+
+    rewritten = await rewrite_query(query, resolved)
+    if strategy == "replace" or rewritten == query:
+        return await asyncio.to_thread(
+            retrieve_traced, rewritten, contract_type, top_k, resolved, mode
+        )
+    depth = max(top_k, top_k * 2)
+    lists = list(
+        await asyncio.gather(
+            *(
+                asyncio.to_thread(
+                    retrieve_traced, item, contract_type, depth, resolved, mode
+                )
+                for item in (query, rewritten)
+            )
+        )
     )
+    return fuse_traced(lists, top_k)

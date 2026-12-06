@@ -64,11 +64,11 @@ def _write_fixtures(tmp_path: Path) -> tuple[Path, Path]:
     return dataset, corpus
 
 
-def _run(tmp_path: Path, monkeypatch, *extra: str) -> dict:
+def _run(tmp_path: Path, monkeypatch, *extra: str, retrieve=None) -> dict:
     SEEN.clear()
     dataset, corpus = _write_fixtures(tmp_path)
     reports = tmp_path / "reports"
-    monkeypatch.setattr(evaluate.retriever, "retrieve", _fake_retrieve)
+    monkeypatch.setattr(evaluate.retriever, "retrieve", retrieve or _fake_retrieve)
     monkeypatch.setattr(
         evaluate, "get_settings", lambda: Settings(_env_file=None, llm_api_key="test-key")
     )
@@ -121,3 +121,56 @@ def test_unknown_retrieval_mode_is_rejected_by_argparse(tmp_path, monkeypatch):
 
     with pytest.raises(SystemExit):
         evaluate.main(["--mode", "retrieval", "--retrieval-mode", "vector"])
+
+
+def test_query_rewrite_is_recorded_when_enabled(tmp_path, monkeypatch):
+    """开了改写要在报告里留痕：配置键 + 逐题改写后的查询（P2-2）。"""
+
+    async def fake_rewrite(question, settings, meter=None):
+        if meter is not None:
+            from contract_agent.llm import Usage
+
+            meter.add(Usage(prompt_tokens=5, completion_tokens=2, total_tokens=7))
+        return "改写:" + question
+
+    monkeypatch.setattr(evaluate, "rewrite_query", fake_rewrite)
+    report = _run(tmp_path, monkeypatch, "--query-rewrite", "replace")
+
+    assert report["config"]["query_rewrite"] == "replace"
+    assert report["per_question"][0]["rewritten"] == "改写:试用期九个月合法吗？"
+    assert report["rewrite"]["calls"] == 1
+
+
+def test_query_rewrite_key_is_absent_when_off(tmp_path, monkeypatch):
+    """关掉时不写这个键，旧报告与关闭着的新报告仍判为同配置。"""
+    report = _run(tmp_path, monkeypatch, "--query-rewrite", "off")
+
+    assert "query_rewrite" not in report["config"]
+    assert report["per_question"][0]["rewritten"] == ""
+
+
+
+def test_fuse_mode_retrieves_both_queries_without_rewriting_twice(tmp_path, monkeypatch):
+    """fuse = 原查询 + 改写查询各检索一次。
+
+    改写只做一次：这里数的是 retrieve 的调用参数，若实现里又走 aretrieve，
+    就会再改写一次（首版就是这么白付一倍模型调用的）。
+    """
+    seen: list[str] = []
+
+    def fake_retrieve(query, contract_type, top_k, settings):
+        seen.append(query)
+        return []
+
+    async def fake_rewrite(question, settings, meter=None):
+        return "改写:" + question
+
+    monkeypatch.setattr(evaluate, "rewrite_query", fake_rewrite)
+
+    report = _run(
+        tmp_path, monkeypatch, "--query-rewrite", "fuse", retrieve=fake_retrieve
+    )
+
+    assert seen == ["试用期九个月合法吗？", "改写:试用期九个月合法吗？"]
+    assert report["config"]["query_rewrite"] == "fuse"
+    assert report["per_question"][0]["rewritten"] == "改写:试用期九个月合法吗？"

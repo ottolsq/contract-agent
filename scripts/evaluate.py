@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import json
 import sys
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 from datetime import datetime
@@ -27,7 +28,9 @@ from contract_agent.evaluation import (
     validate_dataset,
 )
 from contract_agent.laws import Article
+from contract_agent.llm import UsageMeter
 from contract_agent.prompts import build_messages
+from contract_agent.rewrite import rewrite_query
 from contract_agent.vectorstore import Hit
 
 DEFAULT_DATASET = Path("data/eval/eval_v1.jsonl")
@@ -62,6 +65,14 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         "--retrieval-mode", choices=("hybrid", "dense", "bm25"), default=None
     )
     parser.add_argument("--hybrid-bm25-weight", type=float, default=None)
+    # 查询改写默认跟随 Settings.query_rewrite；评测里要显式能切，才能做对照
+    parser.add_argument(
+        "--query-rewrite",
+        choices=("off", "replace", "fuse"),
+        default=None,
+        help="off 不改写；replace 用改写后的查询；fuse 原查询与改写查询各检索一次再按名次融合"
+        "（默认跟随配置）",
+    )
     args = parser.parse_args(argv)
     if args.oracle and args.mode != "full":
         parser.error("--oracle 只能与 --mode full 同用")
@@ -182,6 +193,21 @@ def _citation_dict(report: CitationReport) -> dict:
             for citation in report.resolved
         ],
     }
+
+
+async def _rewrite_all(
+    questions: Sequence[EvalQuestion], settings: Settings
+) -> tuple[dict[str, str], dict[str, int]]:
+    """逐题改写；返回 id → 改写后查询，以及用量（成本进报告，不能只有收益没有账）。"""
+    meter = UsageMeter()
+    started = time.perf_counter()
+    mapping: dict[str, str] = {}
+    for question in questions:
+        mapping[question.id] = await rewrite_query(
+            question.question, settings, meter=meter
+        )
+    usage = {**meter.as_dict(), "elapsed_ms": round((time.perf_counter() - started) * 1000)}
+    return mapping, usage
 
 
 async def _generate(settings: Settings, messages: list[dict[str, str]]) -> str:
@@ -417,6 +443,14 @@ def main(argv: list[str] | None = None) -> int:
         print("LLM_API_KEY 未配置，full 模式需要真实模型", file=sys.stderr)
         return 2
 
+    rewrite_mode = (
+        settings.query_rewrite if args.query_rewrite is None else args.query_rewrite
+    )
+    rewrite_enabled = rewrite_mode != "off"
+    if rewrite_enabled and not settings.llm_api_key:
+        print("LLM_API_KEY 未配置，查询改写需要真实模型", file=sys.stderr)
+        return 2
+
     if args.mode == "classify":
         if not settings.llm_api_key:
             print("LLM_API_KEY 未配置，classify 模式需要真实模型", file=sys.stderr)
@@ -435,16 +469,49 @@ def main(argv: list[str] | None = None) -> int:
     )
     results: list[QuestionResult] = []
     hits_by_id: dict[str, list[Hit]] = {}
+    rewritten: dict[str, str] = {}
+    rewrite_usage: dict[str, int] | None = None
+    if rewrite_enabled:
+        try:
+            rewritten, rewrite_usage = asyncio.run(_rewrite_all(questions, settings))
+        except Exception as exc:  # noqa: BLE001 - 改写失败要干净退出，别留下一半报告
+            progress.emit(event="error", message=f"{type(exc).__name__}: {exc}")
+            progress.close()
+            print(f"查询改写失败：{type(exc).__name__}: {exc}", file=sys.stderr)
+            return 2
+        progress.emit(
+            event="rewrite",
+            total=len(rewritten),
+            calls=rewrite_usage.get("calls", 0),
+            total_tokens=rewrite_usage.get("total_tokens", 0),
+        )
     try:
         for index, question in enumerate(questions, 1):
-            hits = retriever.retrieve(
-                question.question,
-                question.contract_type,
-                depth,
-                settings,
-            )
+            query = rewritten.get(question.id) or question.question
+            if rewrite_mode == "fuse" and query != question.question:
+                # 原查询与改写查询各检索一次，再按名次融合。
+                # 改写只在上面的 _rewrite_all 里做一次——这里再调 aretrieve 会二次改写，
+                # 白付一倍模型调用（首版就是这么错的）。
+                lists = [
+                    retriever.retrieve(
+                        question.question, question.contract_type, depth, settings
+                    ),
+                    retriever.retrieve(
+                        query, question.contract_type, depth, settings
+                    ),
+                ]
+                hits = retriever.fuse_ranked(lists, depth)
+            else:
+                hits = retriever.retrieve(
+                    query,
+                    question.contract_type,
+                    depth,
+                    settings,
+                )
             hits_by_id[question.id] = hits
             result = build_result(question, hits, args.top_k, args.rank_depth)
+            if query != question.question:
+                result.rewritten = query
             results.append(result)
             progress.emit(
                 event="question",
@@ -502,6 +569,10 @@ def main(argv: list[str] | None = None) -> int:
         "ranking_distribution": summary["ranking_distribution"],
         "per_question": [asdict(result) for result in results],
     }
+    # 只在开启时写入：关着的时候键不存在，旧报告与新的"关闭"报告仍判为同配置
+    if rewrite_enabled:
+        report["config"]["query_rewrite"] = rewrite_mode
+        report["rewrite"] = rewrite_usage or {}
 
     reports_dir.mkdir(parents=True, exist_ok=True)
     report_path = reports_dir / (

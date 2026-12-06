@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     # 用 --reload 开发时可设为 false
     warmup_on_startup: bool = True
 
+    # 查询改写：把口语问题改写成法条术语后再检索。默认关闭——每题多一次模型调用。
+    # replace = 用改写后的查询替换原查询；fuse = 原查询与改写查询各检索一次，
+    # 结果按名次融合（改写能救回未召回，但也会把原本靠前的题拖后，融合两头都要）
+    query_rewrite: Literal["off", "replace", "fuse"] = "off"
+
     # 检索模式：hybrid = 向量 + BM25 融合；dense 只走向量；bm25 只走词面（不加载模型）
     retrieval_mode: Literal["hybrid", "dense", "bm25"] = "hybrid"
     # 融合权重：给 BM25 的比重。0 = 纯 dense，1 = 纯 BM25；
