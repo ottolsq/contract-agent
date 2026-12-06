@@ -277,6 +277,31 @@ python scripts/evaluate.py --mode retrieval --dataset data/eval/eval_v1.jsonl \
 失败条款同样能立刻显示：它带 `failure_reason`，卡片走"判定失败：…"分支。
 
 测试：`test_review.py` 断言事件内容与报告一致且不含原文；`test_ui_app.py` 断言实时区按到达顺序追加、计数正确、字段缺失的失败事件也能渲染。
+**汇总结论也改为流式（2026-12-06）**
+
+逐条内容已经在判完时到达，但"整体结论"仍是最后一次性出现：`_summarize` 走 `complete()`（非流式）。
+
+| 改动 | 位置 |
+|---|---|
+| `stream_chat` 支持 `temperature` 参数（汇总沿用 0.0，其余调用方不受影响） | `src/contract_agent/llm.py` |
+| 汇总改为边生成边发：新增 `summary_delta` 事件；失败或返回空时退回确定性摘要，并把它**当作一次 delta 发出去** | `src/contract_agent/review.py` |
+| SSE 桥接新事件 → `{"summary": {"delta": ...}}` | `src/contract_agent/main.py` |
+| 界面新增实时结论块（带 ▍ 表示还在写），报告到达后收起 | `ui/views/review.py` |
+
+真实服务实测（同一份 3 条合同，第二次跑命中断点续跑）：
+
+```text
+ 1.2s  clause 1/3   （断点续跑，命中缓存）
+ 1.2s  clause 2/3   （同上）
+13.4s  clause 3/3   （上次失败的条款重判）
+14.8s  第一条 summary 片段：'整体'
+15.2s  report
+汇总片段数=79  总字数=134  首片于 14.8s  报告于 15.2s
+```
+
+79 个独立片段而不是 1 个整块——接口层面确实是增量。肉眼能不能看到"打字机"取决于模型速度：这次整段摘要 1.4 秒写完，观感是"很快出现"；链路慢时才会明显逐字。
+
+测试：`test_review.py` 断言 `summary_delta` 拼起来等于报告结论、且在报告之前；LLM 失败时最后一片是兜底文本并带 `fallback` 标记；`test_review_api.py` 断言 SSE 逐片透传且报告排在其后；`test_ui_app.py` 断言未写完时带 ▍、收完后去掉。
 ### 已知缺陷
 
 | 缺陷 | 影响 | 状态 |

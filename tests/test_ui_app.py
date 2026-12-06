@@ -386,3 +386,17 @@ def test_card_html_tolerates_a_minimal_event(monkeypatch):
 
     assert "第二条" in html
     assert "步数用尽" in html
+
+
+def test_summary_streams_with_a_caret_then_settles(monkeypatch):
+    """整体结论边收边画：未写完时带方块，收完后去掉。"""
+    from ui.views import review as review_view
+
+    streaming = review_view._summary_html("整体结论：主要风险", streaming=True)
+    settled = review_view._summary_html("整体结论：主要风险集中在第一条。", streaming=False)
+
+    assert "整体结论" in streaming
+    assert "▍" in streaming
+    assert "主要风险" in streaming
+    assert "▍" not in settled
+    assert "集中在第一条" in settled

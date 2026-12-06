@@ -41,13 +41,18 @@ async def close_client() -> None:
 async def stream_chat(
     settings: Settings,
     messages: list[dict[str, str]],
+    *,
+    temperature: float | None = None,
 ) -> AsyncIterator[str]:
-    """调用 OpenAI 兼容接口，逐 token 产出文本。"""
+    """调用 OpenAI 兼容接口，逐 token 产出文本。
+
+    温度默认走配置；需要确定性输出的调用方（如汇总）显式传 0.0。
+    """
     client = get_client(settings)
     stream: Any = await client.chat.completions.create(
         model=settings.llm_model,
         messages=messages,
-        temperature=settings.llm_temperature,
+        temperature=settings.llm_temperature if temperature is None else temperature,
         max_tokens=settings.llm_max_tokens,
         stream=True,
     )

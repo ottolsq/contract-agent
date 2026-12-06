@@ -51,6 +51,9 @@ def _fake_stream(monkeypatch, *, fail=None):
             "clause",
             {"index": 2, "total": 2, "clause_no": "第二条", "status": "failed", "risk_level": None, "cached": False},
         )
+        yield ReviewEvent("stage", {"name": "summarize", "detail": "汇总报告"})
+        yield ReviewEvent("summary_delta", {"delta": "整体结论："})
+        yield ReviewEvent("summary_delta", {"delta": "第二条需要人工复核。"})
         yield ReviewEvent(
             "report",
             {
@@ -76,10 +79,22 @@ async def test_stream_emits_stage_clause_report_then_done(monkeypatch):
     assert "stage" in events[0]
     assert "clause" in events[2]
     assert events[2]["clause"]["index"] == 1
-    assert "report" in events[4]
+
+    # 汇总是增量：每片独立成一个 summary 事件，且整份报告必须排在它们之后
+    summary_events = [event for event in events if "summary" in event]
+    assert [event["summary"]["delta"] for event in summary_events] == [
+        "整体结论：",
+        "第二条需要人工复核。",
+    ]
+    report_index = next(
+        index for index, event in enumerate(events) if isinstance(event, dict) and "report" in event
+    )
+    assert report_index > events.index(summary_events[-1])
+
     # 报告字段必须直接挂在 report 上，不要再包一层——界面消费的就是这个形状
-    assert events[4]["report"]["review_id"] == "abc123"
-    assert "report" not in events[4]["report"]
+    report = events[report_index]["report"]
+    assert report["review_id"] == "abc123"
+    assert "report" not in report
     assert events[-1] == "[DONE]"
 
 

@@ -90,12 +90,14 @@ def stubs(monkeypatch):
         calls["judge"] += 1
         return _ok(clause.clause_no)
 
-    async def fake_complete(settings, messages, **kwargs):
-        return "整体结论：主要风险集中在第一条。"
+    async def fake_stream_chat(settings, messages, **kwargs):
+        for piece in ("整体结论：", "主要风险集中在第一条。"):
+            yield piece
 
     monkeypatch.setattr(review_module, "classify", fake_classify)
     monkeypatch.setattr(review_module, "judge_clause", fake_judge)
-    monkeypatch.setattr(review_module, "complete", fake_complete)
+    # 汇总走流式：替身也必须是异步生成器，否则会真去打模型
+    monkeypatch.setattr(review_module, "stream_chat", fake_stream_chat)
     return calls
 
 
@@ -115,7 +117,8 @@ async def test_event_order_and_report(store, stubs):
     events = await _collect(store)
 
     kinds = [event.kind for event in events]
-    # 分类与拆分各有"开始 / 完成"两条 stage，判定逐条一条，汇总一条
+    # 分类与拆分各有"开始 / 完成"两条 stage；判定逐条一条；
+    # 汇总先是 summarize 阶段，再是若干 summary_delta，最后整份报告
     assert kinds == [
         "stage",
         "stage",
@@ -125,6 +128,8 @@ async def test_event_order_and_report(store, stubs):
         "clause",
         "clause",
         "stage",
+        "summary_delta",
+        "summary_delta",
         "report",
     ]
     assert events[0].payload["name"] == "classify"
@@ -188,16 +193,36 @@ async def test_explicit_contract_type_skips_classifier(store, stubs):
     assert events[-1].payload["report"]["contract_type"] == "internal"
 
 
+async def test_summary_streams_deltas_that_add_up_to_the_report(store, stubs):
+    """汇总边生成边发；拼起来必须与报告里的结论一致。"""
+    events = await _collect(store)
+
+    kinds = [event.kind for event in events]
+    deltas = [event.payload["delta"] for event in events if event.kind == "summary_delta"]
+    report = events[-1].payload["report"]
+
+    assert len(deltas) >= 2
+    assert "".join(deltas) == report["summary"]["text"]
+    # 增量必须夹在 summarize 阶段与最终报告之间
+    assert kinds.index("summary_delta") < kinds.index("report")
+    assert kinds[-2] == "summary_delta"
+
+
 async def test_summary_falls_back_when_llm_fails(store, monkeypatch):
     async def boom(settings, messages, **kwargs):
         raise ConnectionError("down")
+        yield ""  # noqa: unreachable - 让它成为异步生成器
 
-    monkeypatch.setattr(review_module, "complete", boom)
+    monkeypatch.setattr(review_module, "stream_chat", boom)
     events = await _collect(store)
     summary = events[-1].payload["report"]["summary"]
+    fallback = [e for e in events if e.kind == "summary_delta"]
 
     assert summary["text"].startswith("共 3 条")
     assert summary["counts"]["medium"] == 3
+    # 兜底文本也要发出去，界面上的"整体结论"才不会一直是空白
+    assert fallback and fallback[-1].payload.get("fallback") is True
+    assert fallback[-1].payload["delta"] == summary["text"]
 
 
 async def test_empty_contract_is_rejected(store):

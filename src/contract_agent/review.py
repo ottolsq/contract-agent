@@ -32,7 +32,7 @@ from .clauses import Clause, split_clauses
 from .config import Settings, get_settings
 from .judge import RULES_VERSION, JudgeResult, judge_clause
 from .prompts import build_summary_messages
-from .llm import complete
+from .llm import complete, stream_chat
 
 DEFAULT_RUN_DIR = Path("data/runs")
 MAX_CONTRACTS_CHARS = 50_000
@@ -152,10 +152,14 @@ class ReviewReport:
         return asdict(self)
 
 
-async def _summarize(
-    results: list[dict[str, Any]], settings: Settings
-) -> dict[str, Any]:
-    """汇总只吃结构化结果，不重读合同原文。LLM 失败时退回确定性摘要。"""
+def _summary_counts(
+    results: list[dict[str, Any]],
+) -> tuple[dict[str, int], int, int, str]:
+    """确定性统计与兜底摘要。
+
+    汇总只吃结构化结果，不重读合同原文；LLM 不可用时用它兜底，
+    报告里永远有一句可读的结论。
+    """
     counts = {"high": 0, "medium": 0, "low": 0, "none": 0}
     insufficient = 0
     failed = 0
@@ -172,15 +176,7 @@ async def _summarize(
         f"低风险 {counts['low']}、无风险 {counts['none']}；"
         f"证据不足 {insufficient} 条，判定失败 {failed} 条。"
     )
-    text = fallback
-    try:
-        raw = await complete(settings, build_summary_messages(results), temperature=0.0)
-        if raw.strip():
-            text = raw.strip()
-    except Exception:
-        pass  # 汇总失败不影响正文，退回确定性摘要
-
-    return {"text": text, "counts": counts, "insufficient": insufficient, "failed": failed}
+    return counts, insufficient, failed, fallback
 
 
 async def review_events(
@@ -326,9 +322,32 @@ async def review_events(
             },
         )
 
-    # 4. 汇总
+    # 4. 汇总：边生成边发。整份报告的结论往往只有一两句，但让它一个字一个字
+    #    浮现，比盯着一句"汇总报告"干等更能说明还在干活。
     yield ReviewEvent("stage", {"name": "summarize", "detail": "汇总报告"})
-    summary = await _summarize(payloads, settings)
+    counts, insufficient, failed_count, fallback_text = _summary_counts(payloads)
+    pieces: list[str] = []
+    try:
+        async for delta in stream_chat(
+            settings, build_summary_messages(payloads), temperature=0.0
+        ):
+            pieces.append(delta)
+            yield ReviewEvent("summary_delta", {"delta": delta})
+    except Exception:
+        pieces = []  # 半截的结论不如不显示，直接换兜底
+
+    text = "".join(pieces).strip()
+    if not text:
+        # 汇总失败或返回空：退回确定性摘要，并把它当作一次 delta 发出去，
+        # 界面上的"整体结论"不会停在空白
+        text = fallback_text
+        yield ReviewEvent("summary_delta", {"delta": fallback_text, "fallback": True})
+    summary = {
+        "text": text,
+        "counts": counts,
+        "insufficient": insufficient,
+        "failed": failed_count,
+    }
 
     status = "ok" if not failures and not truncated else "partial"
     report = ReviewReport(

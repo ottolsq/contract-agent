@@ -281,6 +281,9 @@ async def _review_sse(settings: Settings, payload: ReviewRequest):
                 yield _sse({"report": report})
             elif event.kind == "clause":
                 yield _sse({"clause": event.payload})
+            elif event.kind == "summary_delta":
+                # 汇总正文的增量片段：界面据此边收边显示"整体结论"
+                yield _sse({"summary": event.payload})
             else:
                 yield _sse({"stage": event.payload})
         yield _sse("[DONE]")

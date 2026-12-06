@@ -124,6 +124,16 @@ def _card_html(item: dict[str, Any]) -> str:
     )
 
 
+def _summary_html(text: str, *, streaming: bool) -> str:
+    """整体结论的实时块。末尾的方块表示"还在写"。"""
+    head = (
+        f'<div class="grouph"><span class="t">整体结论</span>'
+        f'<span class="r"></span></div>'
+    )
+    body = T.quote(text + ("▍" if streaming else ""))
+    return head + T.card(body)
+
+
 def _feed_html(
     cards: list[str], judged: int, total: int, counted: dict[str, int]
 ) -> str:
@@ -164,7 +174,9 @@ def _run_review(contract_text: str, contract_type: str, base_url: str) -> bool:
     flow = st.empty()
     progress = st.progress(0.0, text="准备中…")
     feed = st.empty()
+    summary_box = st.empty()
     cards: list[str] = []
+    summary_text = ""
 
     done: set[str] = set()
     details: dict[str, str] = {}
@@ -207,6 +219,14 @@ def _run_review(contract_text: str, contract_type: str, base_url: str) -> bool:
                 # judge 不进 done：它一直是"进行中"，直到 summarize 才结束
                 details["judge"] = f"{last_index}/{total}" if total else ""
                 flow.markdown(_stage_html(done, "judge", details), unsafe_allow_html=True)
+            elif "summary" in event:
+                payload = event["summary"]
+                summary_text += str(payload.get("delta") or "")
+                fallback = bool(payload.get("fallback"))
+                summary_box.markdown(
+                    _summary_html(summary_text, streaming=not fallback),
+                    unsafe_allow_html=True,
+                )
             elif "report" in event:
                 st.session_state["report"] = event["report"]
                 st.session_state["report_contract"] = contract_text.strip()
@@ -216,6 +236,7 @@ def _run_review(contract_text: str, contract_type: str, base_url: str) -> bool:
         progress.empty()
         flow.empty()
         feed.empty()
+        summary_box.empty()
         st.error(str(exc))
         return False
 
@@ -224,12 +245,14 @@ def _run_review(contract_text: str, contract_type: str, base_url: str) -> bool:
         progress.empty()
         flow.empty()
         feed.empty()
+        summary_box.empty()
         st.error("审查流在返回报告前结束，未拿到结果。请检查服务日志后重试。")
         return False
 
     progress.progress(1.0, text="完成")
     flow.empty()
     feed.empty()
+    summary_box.empty()
     progress.empty()
     return True
 

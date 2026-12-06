@@ -23,7 +23,7 @@ FastAPI 服务 + 混合检索（BGE 向量 + BM25 融合）+ 本地 Chroma，模
 ```
 问答：问题 → 分类（可跳过）→ 检索（dense + bm25 融合）→ 生成带引用正文 → L1 校验（SSE 事件）→ [DONE]
 审查：合同 → 分类 → 拆分条款 → 逐条判定（ReAct + 工具，引用白名单）→ 汇总报告（partial 表示部分失败）
-      SSE：stage（阶段）→ clause（每判完一条就带内容发一次）→ report（整份）→ [DONE]
+      SSE：stage（阶段）→ clause（每判完一条就带内容发一次）→ summary_delta（汇总逐片）→ report（整份）→ [DONE]
 调试：POST /api/retrieve → 融合命中 + 每条命中的向量 / 词面分量（检索实验室用，不参与主链路）
 评测：scripts/evaluate.py → reports/*.json ←（只读）评测看板；界面可带 --progress-jsonl 重跑并读逐题进度
 ```
