@@ -24,7 +24,7 @@ import re
 from dataclasses import dataclass
 
 from .config import Settings
-from .llm import complete
+from .llm import UsageMeter, complete
 from .prompts import build_classify_messages
 
 VALID_TYPES = ("internal", "external")
@@ -148,6 +148,7 @@ async def classify(
     settings: Settings,
     *,
     force: str | None = None,
+    meter: UsageMeter | None = None,
 ) -> ClassifyResult:
     """识别合同类型。force 用于复现与评测：显式给出类型时跳过全部判断。"""
     text = text.strip()
@@ -170,7 +171,12 @@ async def classify(
         )
 
     try:
-        raw = await complete(settings, build_classify_messages(text), temperature=0.0)
+        raw = await complete(
+            settings,
+            build_classify_messages(text),
+            temperature=0.0,
+            on_usage=meter.add if meter else None,
+        )
     except Exception as exc:  # 模型不可用不应该让整份审查失败
         return _fallback(
             f"模型调用失败：{type(exc).__name__}",

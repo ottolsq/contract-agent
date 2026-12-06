@@ -25,7 +25,7 @@ from typing import Any
 from . import tools
 from .clauses import Clause
 from .config import Settings, get_settings
-from .llm import complete
+from .llm import UsageMeter, complete
 from .prompts import build_judge_messages
 from .retriever import domains_for
 
@@ -304,6 +304,7 @@ async def judge_clause(
     settings: Settings | None = None,
     max_steps: int = MAX_STEPS,
     deadline_seconds: float = DEADLINE_SECONDS,
+    meter: UsageMeter | None = None,
 ) -> JudgeResult:
     """审一条条款。所有失败都返回 `status="failed"`，不抛异常——上层据此降级。"""
     settings = settings or get_settings()
@@ -336,6 +337,7 @@ async def judge_clause(
                 settings,
                 build_judge_messages(clause.text, contract_type, domains, history),
                 temperature=0.0,
+                on_usage=meter.add if meter else None,
             )
         except Exception as exc:
             return _failed(

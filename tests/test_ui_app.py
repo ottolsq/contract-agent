@@ -400,3 +400,27 @@ def test_summary_streams_with_a_caret_then_settles(monkeypatch):
     assert "主要风险" in streaming
     assert "▍" not in settled
     assert "集中在第一条" in settled
+
+
+def test_report_shows_llm_usage(monkeypatch):
+    """报告里要能看见这次审查调了几次模型、用了多少 token。"""
+    report = {
+        **_report(),
+        "usage": {"elapsed_ms": 1000, "llm": {"calls": 34, "prompt_tokens": 9000, "completion_tokens": 3000, "total_tokens": 12000}},
+    }
+    at = _run(monkeypatch, events=[{"report": report}])
+    at.text_area[0].input("第一条 甲方付款。")
+    at.button[0].click().run()
+
+    html = " ".join(str(item.value) for item in at.markdown)
+    assert "模型调用 34 次" in html
+    assert "12000 tokens" in html
+
+
+def test_report_without_usage_hides_the_line(monkeypatch):
+    at = _run(monkeypatch, events=[{"report": _report()}])
+    at.text_area[0].input("第一条 甲方付款。")
+    at.button[0].click().run()
+
+    html = " ".join(str(item.value) for item in at.markdown)
+    assert "模型调用" not in html

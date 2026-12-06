@@ -28,7 +28,7 @@ from .classify import ClassifyResult, classify
 from .clauses import Clause, split_clauses
 from .config import Settings, get_settings
 from .judge import RULES_VERSION, JudgeResult, judge_clause
-from .llm import stream_chat
+from .llm import UsageMeter, stream_chat
 from .prompts import build_summary_messages
 
 DEFAULT_RUN_DIR = Path("data/runs")
@@ -187,6 +187,8 @@ async def review_events(
 ) -> AsyncIterator[ReviewEvent]:
     """逐阶段产出事件，最后一条是 `report`。异常照常抛出，由调用方转成错误事件。"""
     settings = settings or get_settings()
+    # 一次审查内的用量：分类 + 每条判定（可能多步）+ 汇总，都记在同一个表上
+    meter = UsageMeter()
     text = contract_text.strip()
     if not text:
         raise ValueError("合同文本不能为空")
@@ -212,7 +214,7 @@ async def review_events(
             fallback=False,
         )
     else:
-        classified = await classify(text, settings)
+        classified = await classify(text, settings, meter=meter)
     yield ReviewEvent(
         "stage",
         {
@@ -291,7 +293,12 @@ async def review_events(
         if reusable:
             payload = cached
         else:
-            result = await judge_clause(clause, contract_type=classified.contract_type, settings=settings)
+            result = await judge_clause(
+                clause,
+                contract_type=classified.contract_type,
+                settings=settings,
+                meter=meter,
+            )
             payload = _clause_payload(clause, result)
             state["index"][key] = store.write_clause(key, payload)
             store.save(state)
@@ -326,7 +333,10 @@ async def review_events(
     pieces: list[str] = []
     try:
         async for delta in stream_chat(
-            settings, build_summary_messages(payloads), temperature=0.0
+            settings,
+            build_summary_messages(payloads),
+            temperature=0.0,
+            on_usage=meter.add,
         ):
             pieces.append(delta)
             yield ReviewEvent("summary_delta", {"delta": delta})
@@ -361,6 +371,7 @@ async def review_events(
             "clauses": total,
             "resumed": state is not None,
             "unreviewed": truncated,
+            "llm": meter.as_dict(),
         },
         unreviewed=truncated,
     )

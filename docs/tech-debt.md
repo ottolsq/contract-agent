@@ -23,7 +23,6 @@
 |---|---|---|---|---|
 | P1-1 | `.env` 里的 `HF_ENDPOINT` 不生效 | `config.py` 无该字段且 `extra="ignore"`；`embeddings.py` 用 `os.environ.setdefault` 兜底 | 用户按 `.env.example` 注释改镜像地址无效，只是默认值碰巧可用 | `Settings` 增加 `hf_endpoint`，在导入 `sentence_transformers` 之前写入 `os.environ` |
 | P1-2 | LLM 侧无总预算 / 熔断 / 降级 | `llm.py` 只有 OpenAI 客户端的 `max_retries` | 单条预算与 `max_steps` 由 W4 spec 5.6 覆盖；**跨请求总预算、熔断、降级链仍缺** | W4 判定节点跑起来后，用真实调用量定阈值 |
-| P1-3 | 成本与用量统计缺失 | 全仓无 token / 费用记录；知识库 12 已注明"成本归因待做" | W4 逐条审查会放大调用量，没有成本数据就无法做取舍 | 复用 API 中转站经验，按 trace_id 记 token 与估算费用 |
 | P1-6 | 检索结果无缓存 | `retriever.retrieve` 每次两路全量查询 | W4 逐条审查会成倍放大检索与调用量 | 按条款文本 hash 缓存；缓存键要带索引版本，避免重建索引后命中旧结果 |
 | P1-7 | 知识库 07 / 08 / 14 仍写「W4 引入 LangGraph」 | `reviews/knowledge/07-agent-basics.md` 第 309 行；`08-agent-orchestration.md` 第 216–258 行；`14-interview.md` 第 71 行 | 与已批准的自建编排方案矛盾，复习时会误导 | 保留 LangGraph 机制讲解，把结论改成"评估后不引入"并附 W4 spec 第 4 节四条对照 |
 
@@ -45,6 +44,7 @@
 | P2-15 | 窄屏 / 移动端未验证 | 2026-12-06：三页只用真 Chrome 在 1440×900 下看过 | Streamlit 侧栏在窄窗口会自动收起，卡片栅格与表格布局未压测 | 用同一套 CDP 手法补 1024 / 375 两档截图 |
 | P2-16 | 评测看板每次交互都重新解析全部报告 | `ui/report_store.py` 的 `discover` + `find_baseline` 会 `json.load` 每份报告（有 mtime 缓存，但基线查找逐份试） | 现 7 份 1.3 MB 无感；报告积累到几十上百份时每次交互都要几百毫秒 | 索引化：只读每份报告的 `config` 与 `metrics` 建轻量索引，详情按需加载 |
 | P2-17 | 在线重跑用固定进度文件 | `ui/eval_runner.py` 写死 `data/tmp/eval-progress.jsonl` | 同一台机器并发两个会话会互相覆盖进度，看到的进度属于别人 | 按进程 / 会话派生文件名；顺带清掉超过一天的旧文件 |
+| P2-18 | 只记 token，不估算费用 | 用量统计已落地（原 P1-3），但没有价格表 | 想知道贵不贵还得自己乘单价；换模型 / 换服务商后结论会变 | 在 `Settings` 里加可选单价（输入 / 输出），配了就显示估算金额、没配就只显示 token——不要内置一张会过期的价目表 |
 | P2-13 | 提示词注入只有结构层验证，无端到端对抗测试 | `tests/test_prompts.py` 只证明恶意文本被关在数据块内、`</content>` 被转义为全角；未用真实模型跑过注入合同 | 结构约束降低了成功率，但"模型是否真的不执行注入指令"没有实测证据 | 构造 10–20 份带注入条款的合同，统计模型改判率；先做只记录不改行为的一版 |
 
 ## 已结案
@@ -59,6 +59,7 @@
 | `retriever.format_hits` 是死代码 | 已删除 | 2026-11-15 |
 | LLM 无重试机制 | 已修：`llm_max_retries` 默认 3，429 重试、400 不重试 | W1 |
 | 空索引 / 模型不匹配 / 重建索引后句柄失效等 7 项 | 已修 | W2 代码审查，`8f97745` |
+| 成本与用量统计缺失（原 P1-3） | **用量已记**：`llm.complete` / `stream_chat` 通过 `on_usage` 回报 token；审查编排用一个 `UsageMeter` 汇总分类 + 逐条判定 + 汇总的调用，写进报告的 `usage.llm` 并在界面显示；三个流式接口都按 `trace_id` 记 `llm_calls` / `prompt_tokens` / `completion_tokens`。实测一次 2 条款审查：12 次调用、17170 tokens | 2026-12-06，`tests/test_llm_usage.py`（5 例） + `test_review.py` 的 meter 透传用例 |
 | 无 CI；两个检查脚本依赖 `uv`（原 P1-4） | **已修**：两个脚本移入 `scripts/` 并各配测试 （`test_check_status.py` 16 例、`test_check_code.py` 8 例）；`uv run` 依赖改为当前解释器优先；CI 已接（`.github/workflows/check.yml`，push / PR 上跑 `uv sync --frozen` → `pytest` → 两个检查脚本） | 2026-12-06，与 lint 门禁同批；CI 那次提交见 git log |
 | 无 lint / 类型检查（原 P1-5） | **已接 ruff**：规则集 `E4/E7/E9/F/W/I/B/UP`，配置在 `pyproject.toml`，并有一条 pytest 门禁（`tests/test_lint.py`，缺 ruff 直接失败不跳过）。首轮清掉 32 处告警，其中 **1 处是真 bug**：`scripts/check_status.py` 里混进了一个 JS 变量名 `BT`，只在"统计不到用例数"的兜底分支会 NameError。mypy 仍未接（原条目里的"可选"） | 2026-12-06，`tests/test_lint.py` |
 

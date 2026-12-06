@@ -68,11 +68,11 @@ def _fake_retrieve(query, contract_type, top_k, settings):
     ]
 
 
-async def _fake_stream(settings, messages):
+async def _fake_stream(settings, messages, **kwargs):
     yield "依据《中华人民共和国劳动合同法》第十九条，试用期最长六个月。"
 
 
-async def _bad_stream(settings, messages):
+async def _bad_stream(settings, messages, **kwargs):
     yield "依据《中华人民共和国劳动合同法》第九十九条。"
 
 
@@ -176,7 +176,7 @@ def test_l1_gate_fails_below_threshold(tmp_path, monkeypatch):
 def test_generation_error_is_recorded_and_run_continues(tmp_path, monkeypatch):
     calls: list[int] = []
 
-    async def flaky_stream(settings, messages):
+    async def flaky_stream(settings, messages, **kwargs):
         calls.append(1)
         if len(calls) == 1:
             raise ConnectionError("transient")

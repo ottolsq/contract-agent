@@ -122,7 +122,7 @@ async def test_chat_streams_sse(monkeypatch):
     test_settings = config.Settings(_env_file=None, llm_api_key="test-key")
     monkeypatch.setattr(main, "get_settings", lambda: test_settings)
 
-    async def fake_stream(settings, messages):
+    async def fake_stream(settings, messages, **kwargs):
         yield "你好"
         yield "，世界"
 

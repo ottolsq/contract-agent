@@ -360,6 +360,29 @@ python scripts/evaluate.py --mode retrieval --dataset data/eval/eval_v1.jsonl \
 - `test_ensure_writable_temp_sets_every_platform_variable`：切换后三个变量都要指向同一个目录
 
 本机复现验证（不走 pytest，避开 conftest 对 TMP 的改写）：把 `TMP/TEMP/TMPDIR` 全部清空、`tempfile.tempdir` 指向可写目录后调用，输出 `note: TMP=data\tmp\posix-sim（可写）`、`ensure: None`——修的正是 CI 走的那条路。
+**用量与成本统计（2026-12-06，原 P1-3）**
+
+| 位置 | 改动 |
+|---|---|
+| `llm.py` | `Usage` / `UsageMeter`；`complete` 与 `stream_chat` 加 `on_usage` 回调；流式默认带 `stream_options.include_usage` |
+| `judge.py` / `classify.py` | 两者接受 `meter`，每次都把用量回报上去 |
+| `review.py` | 一次审查一个 meter：分类 + 逐条判定（可能多步）+ 汇总都计入，写进 `report.usage.llm` |
+| `main.py` | 三个流式接口按 `trace_id` 记 `llm_calls` / `prompt_tokens` / `completion_tokens` |
+| 界面 | 报告顶部显示"模型调用 N 次 · N tokens" |
+| 配置 | 新增 `LLM_STREAM_USAGE` 开关：极少数网关不认 `stream_options`，关掉后只失去 token 数，调用次数照记 |
+
+真实服务实测（2 条款合同，未命中断点缓存）：
+
+| 观测点 | 值 |
+|---|---|
+| 第 1 条判定完成 | 9.6 s |
+| 第 2 条判定完成 | 27.5 s |
+| `report.usage.llm` | `{"calls": 12, "prompt_tokens": 12080, "completion_tokens": 5090, "total_tokens": 17170}` |
+| 结构化日志 | `{"event": "review_done", "trace_id": "740f63b2…", "llm_calls": 12, "prompt_tokens": 12080, "completion_tokens": 5090}` |
+
+数字本身也说明问题：**2 条条款用掉 12 次模型调用**（分类 1 + 两条判定各若干步 + 汇总 1）。没有这行日志之前，这个量级完全不可见。
+
+**为什么没做费用估算**：内置价目表会过期，换个模型立刻算错。另立 P2-18：加可选单价配置，配了才算金额。
 ### 已知缺陷
 
 | 缺陷 | 影响 | 状态 |

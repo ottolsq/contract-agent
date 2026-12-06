@@ -17,7 +17,7 @@ from .citations import build_aliases, validate_citations
 from .config import Settings, get_settings
 from .evaluation import load_corpus_articles
 from .followup import answer_followup
-from .llm import close_client, stream_chat
+from .llm import UsageMeter, close_client, stream_chat
 from .prompts import build_messages
 from .retriever import TracedHit, aretrieve, aretrieve_traced, domains_for
 from .review import review_events
@@ -139,13 +139,24 @@ def _citation_report(answer: str, settings: Settings) -> dict[str, object] | Non
 
 
 async def _chat_events(settings: Settings, messages: list[dict[str, str]]):
+    trace_id = uuid4().hex[:12]
+    meter = UsageMeter()
     try:
-        async for token in stream_chat(settings, messages):
+        async for token in stream_chat(settings, messages, on_usage=meter.add):
             yield _sse({"delta": token})
         yield _sse("[DONE]")
     except Exception:
         # 不把上游错误细节暴露给客户端，避免泄露密钥或服务信息
+        _log(event="chat_failed", trace_id=trace_id, error="upstream")
         yield _sse({"error": "模型服务调用失败，请稍后重试"})
+    finally:
+        _log(
+            event="chat_done",
+            trace_id=trace_id,
+            messages=len(messages),
+            prompt_tokens=meter.prompt_tokens,
+            completion_tokens=meter.completion_tokens,
+        )
 
 
 @app.post("/api/chat/stream")
@@ -200,9 +211,10 @@ async def _ask_events(settings: Settings, payload: AskRequest):
 
     messages = build_messages(payload.question, hits, payload.contract_type)
     chunks: list[str] = []
+    meter = UsageMeter()
     citation_total: int | None = None
     try:
-        async for token in stream_chat(settings, messages):
+        async for token in stream_chat(settings, messages, on_usage=meter.add):
             chunks.append(token)
             yield _sse({"delta": token})
     except Exception as exc:
@@ -243,6 +255,8 @@ async def _ask_events(settings: Settings, payload: AskRequest):
             total_ms=round((time.perf_counter() - started) * 1000),
             references=len(hits),
             citations=citation_total,
+            prompt_tokens=meter.prompt_tokens,
+            completion_tokens=meter.completion_tokens,
         )
 
 
@@ -270,6 +284,7 @@ async def _review_sse(settings: Settings, payload: ReviewRequest):
         ):
             if event.kind == "report":
                 report = event.payload["report"]
+                llm_usage = (report.get("usage") or {}).get("llm") or {}
                 _log(
                     event="review_done",
                     trace_id=trace_id,
@@ -277,6 +292,9 @@ async def _review_sse(settings: Settings, payload: ReviewRequest):
                     clauses=len(report["clauses"]),
                     failures=len(report["failures"]),
                     total_ms=round((time.perf_counter() - started) * 1000),
+                    llm_calls=llm_usage.get("calls"),
+                    prompt_tokens=llm_usage.get("prompt_tokens"),
+                    completion_tokens=llm_usage.get("completion_tokens"),
                 )
                 yield _sse({"report": report})
             elif event.kind == "clause":

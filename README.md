@@ -293,6 +293,7 @@ uv run streamlit run ui/app.py
 
 - 审查过程中按阶段亮起：识别合同类型 → 拆分条款 → 逐条判定 → 汇总报告，并逐条显示 `第 i/n 条` 与实时风险计数
 - **判完一条就画一张卡**：`clause` 事件自带这一条的依据、理由、建议，页面边收边显示，不用等整份报告；全部结束后再按风险重新分组
+- **用量可见**：报告顶部显示这次的模型调用次数与 token 用量；日志按 `trace_id` 记 `llm_calls` / `prompt_tokens` / `completion_tokens`
 - **整体结论也是流式**：`summary_delta` 事件逐片推送汇总正文，界面上是"一个字一个字写出来"，模型失败时退回确定性摘要并把兜底文本同样推出去
 - 结果按风险分组展示（高 → 中 → 低 → 无 → 证据不足 → 判定失败），每条带条款号、风险等级、依据法条、理由与建议
 - **判定失败的条款单独列在"需要人工复核"里**，不混进正常结果
@@ -433,7 +434,7 @@ uv run pytest
 
 CI 在 push 与 PR 上跑同样三件事：`uv sync --frozen`（lock 不一致直接失败）、`pytest`（内含 ruff 门禁）、`scripts/check_status.py` 与 `scripts/check_code.py`。
 
-435 个用例，分三十四类：
+443 个用例，分三十五类：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性——v1 冻结为 30 条；v2 为 100 条且**完整包含 v1 未漂移**、`source` 标注 30/70、领域分布、期望法条存在性

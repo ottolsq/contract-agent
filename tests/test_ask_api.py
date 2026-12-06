@@ -77,7 +77,7 @@ async def _post(monkeypatch, *, hits=None, retrieve_error=None, stream=None, pay
 
 
 async def test_references_are_emitted_before_tokens(monkeypatch):
-    async def fake_stream(settings, messages):
+    async def fake_stream(settings, messages, **kwargs):
         yield "试用期"
         yield "不得超过六个月"
 
@@ -92,7 +92,7 @@ async def test_references_are_emitted_before_tokens(monkeypatch):
 
 
 async def test_references_payload_has_citation_fields(monkeypatch):
-    async def fake_stream(settings, messages):
+    async def fake_stream(settings, messages, **kwargs):
         yield "ok"
 
     response = await _post(monkeypatch, stream=fake_stream)
@@ -107,7 +107,7 @@ async def test_references_payload_has_citation_fields(monkeypatch):
 
 
 async def test_empty_hits_still_return_references_event(monkeypatch):
-    async def fake_stream(settings, messages):
+    async def fake_stream(settings, messages, **kwargs):
         yield "依据现有法条无法确定"
 
     response = await _post(monkeypatch, hits=[], stream=fake_stream)
@@ -120,7 +120,7 @@ async def test_empty_hits_still_return_references_event(monkeypatch):
 async def test_empty_index_reports_operational_error(monkeypatch):
     """索引为空和"确实没匹配到"必须区分，否则会被误判成法条不覆盖。"""
 
-    async def fake_stream(settings, messages):
+    async def fake_stream(settings, messages, **kwargs):
         yield "不应被调用"
 
     monkeypatch.setattr(main.vectorstore, "count", lambda *args, **kwargs: 0)
@@ -141,7 +141,7 @@ async def test_retrieval_failure_returns_error_without_references(monkeypatch):
 
 
 async def test_stream_failure_keeps_partial_output(monkeypatch):
-    async def broken_stream(settings, messages):
+    async def broken_stream(settings, messages, **kwargs):
         yield "试用期"
         raise ConnectionError("upstream closed")
 
@@ -189,7 +189,7 @@ async def test_invalid_payload_is_rejected(monkeypatch, payload):
 async def test_retrieval_is_logged_with_trace_id(monkeypatch, caplog):
     caplog.set_level(logging.INFO, logger="contract_agent")
 
-    async def fake_stream(settings, messages):
+    async def fake_stream(settings, messages, **kwargs):
         yield "ok"
 
     await _post(monkeypatch, stream=fake_stream)
@@ -218,7 +218,7 @@ def _citations_payload(events: list[object]) -> dict | None:
 async def test_citations_event_reports_valid_reference(monkeypatch):
     monkeypatch.setattr(main, "_citation_report", _REAL_CITATION_REPORT)
 
-    async def fake_stream(settings, messages):
+    async def fake_stream(settings, messages, **kwargs):
         yield "依据《中华人民共和国劳动合同法》第十九条，试用期不得超过六个月。"
 
     response = await _post(monkeypatch, stream=fake_stream)
@@ -241,7 +241,7 @@ async def test_citations_event_reports_valid_reference(monkeypatch):
 async def test_citations_event_lists_invalid_reference(monkeypatch):
     monkeypatch.setattr(main, "_citation_report", _REAL_CITATION_REPORT)
 
-    async def fake_stream(settings, messages):
+    async def fake_stream(settings, messages, **kwargs):
         yield "依据《中华人民共和国劳动合同法》第九百九十九条。"
 
     response = await _post(monkeypatch, stream=fake_stream)
@@ -258,7 +258,7 @@ async def test_citations_event_lists_invalid_reference(monkeypatch):
 async def test_answer_without_citations_reports_zero(monkeypatch):
     monkeypatch.setattr(main, "_citation_report", _REAL_CITATION_REPORT)
 
-    async def fake_stream(settings, messages):
+    async def fake_stream(settings, messages, **kwargs):
         yield "依据现有法条无法确定。"
 
     response = await _post(monkeypatch, stream=fake_stream, hits=[])
@@ -275,7 +275,7 @@ async def test_citation_failure_degrades_without_breaking_stream(monkeypatch):
 
     monkeypatch.setattr(main, "_citation_report", boom)
 
-    async def fake_stream(settings, messages):
+    async def fake_stream(settings, messages, **kwargs):
         yield "试用期"
 
     response = await _post(monkeypatch, stream=fake_stream)
@@ -289,7 +289,7 @@ async def test_citations_are_logged(monkeypatch, caplog):
     caplog.set_level(logging.INFO, logger="contract_agent")
     monkeypatch.setattr(main, "_citation_report", _REAL_CITATION_REPORT)
 
-    async def fake_stream(settings, messages):
+    async def fake_stream(settings, messages, **kwargs):
         yield "《中华人民共和国劳动合同法》第十九条"
 
     await _post(monkeypatch, stream=fake_stream)

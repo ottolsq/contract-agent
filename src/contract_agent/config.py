@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     llm_max_tokens: int = 4096
     # 仅重试瞬时故障（429 / 5xx / 连接错误）；流式已输出内容时不回退重试
     llm_max_retries: int = 3
+    # 流式请求是否顺带取回 token 用量（stream_options.include_usage）。
+    # 少数 OpenAaI 兼容网关不认识这个参数，报错时关掉即可：只失去 token 数，
+    # 调用次数仍然照记。
+    llm_stream_usage: bool = True
     # 向量库持久化目录，索引属于构建产物，不入库
     chroma_dir: str = "data/chroma"
     # 启动时预加载 embedding 模型：线上建议开启，避免首个请求等十几秒；

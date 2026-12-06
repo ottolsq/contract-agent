@@ -301,6 +301,11 @@ def _render_report(report: dict[str, Any]) -> None:
         meta_bits.append(f"耗时 {usage['elapsed_ms'] / 1000:.1f} s")
     if usage.get("resumed"):
         meta_bits.append("断点续跑")
+    llm_usage = usage.get("llm") or {}
+    if llm_usage.get("calls"):
+        meta_bits.append(
+            f"模型调用 {llm_usage['calls']} 次 · {llm_usage.get('total_tokens', 0)} tokens"
+        )
     if meta_bits:
         st.markdown(
             f'<div style="font-size:.84rem;color:{T.MUTE};margin-top:.5rem">'

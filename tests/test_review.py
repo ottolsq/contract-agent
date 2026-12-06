@@ -445,3 +445,23 @@ async def test_clause_event_carries_the_body_for_streaming(store, stubs):
 
     # 原文不进事件：界面用不到，它只由最终报告携带
     assert all("text" not in payload for payload in clause_events)
+
+
+async def test_review_passes_the_usage_meter_down(store, monkeypatch):
+    """编排要把同一个 meter 传给分类 / 判定 / 汇总，报告里才看得见用量。"""
+
+    async def counting_classify(text, settings, *, force=None, meter=None):
+        if meter is not None:
+            from contract_agent.llm import Usage
+
+            meter.add(Usage(prompt_tokens=10, completion_tokens=2, total_tokens=12))
+        return _classified()
+
+    monkeypatch.setattr(review_module, "classify", counting_classify)
+    events = await _collect(store)
+
+    usage = events[-1].payload["report"]["usage"]["llm"]
+
+    assert usage["calls"] == 1
+    assert usage["prompt_tokens"] == 10
+    assert usage["total_tokens"] == 12

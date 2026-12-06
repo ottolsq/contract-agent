@@ -62,7 +62,7 @@ def _events(body: str) -> list[object]:
 
 
 def _fail_with(exc: Exception):
-    async def _stream(settings, messages):
+    async def _stream(settings, messages, **kwargs):
         raise exc
         yield ""  # noqa: unreachable —— 让函数成为异步生成器而非协程
 
@@ -103,7 +103,7 @@ async def test_malformed_upstream_payload_returns_generic_error(monkeypatch):
 
 
 async def test_stream_interrupted_midway_keeps_partial_output(monkeypatch):
-    async def broken_stream(settings, messages):
+    async def broken_stream(settings, messages, **kwargs):
         yield "试用期"
         raise ConnectionError("upstream connection closed")
 
@@ -133,7 +133,7 @@ async def test_missing_api_key_returns_503(monkeypatch):
 async def test_normal_stream_still_ends_with_done(monkeypatch):
     """对照组：正常路径必须发 [DONE]，证明上面的断言不是因为永远不发。"""
 
-    async def ok_stream(settings, messages):
+    async def ok_stream(settings, messages, **kwargs):
         yield "三个月"
         yield "以内"
 
