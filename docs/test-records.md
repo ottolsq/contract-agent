@@ -322,6 +322,27 @@ python scripts/evaluate.py --mode retrieval --dataset data/eval/eval_v1.jsonl \
 | `UP031` 百分号格式、`B007` 未用循环变量 | 3 | 手工改 |
 
 验证：`ruff check .` 退出 0；全量 432 用例通过；`uv lock` 后 `uv.lock` 只多 ruff 一项。
+**接上 CI（2026-12-06，原 P1-4 收尾）**
+
+.github/workflows/check.yml + ：push / PR / 手动触发，ubuntu-latest + Python 3.12，四步——`uv sync --frozen`、`pytest -q`、`scripts/check_status.py`、`scripts/check_code.py`。
+用 `--frozen` 的理由：lock 与 pyproject 不一致时直接失败，不让 CI 悄悄重新解析出一份没提交的依赖。
+
+**接 CI 之前先验证"干净克隆能跑"**，因为 CI 里没有被 `.gitignore` 掉的文件。`git clone` 在本机沙箱里挂了（cygwin 建 signal pipe 被拒），改用 `git archive HEAD` 导出"只有被跟踪文件"的树来模拟。
+
+| 检查项 | 结果 |
+|---|---|
+| `data/processed/laws.jsonl`、`data/samples/*.txt` | 在（已入库） |
+| `data/samples/*.doc` 官方原件 | 不在；唯一依赖它的用例自带 `skipif` |
+| `.venv` | 不在（预期） |
+| `pytest --collect-only` | 433 tests collected |
+
+在这个模拟克隆里跑两个检查脚本，**发现一个会在 CI 里必挂的问题**：
+
+| 现象 | 根因 | 修法 |
+|---|---|---|
+| `check_status.py` 报"无法统计用例数"并 exit 2 | 它优先找仓库内 `.venv`，克隆里没有就退回 `uv run`——而 CI 是 `uv run python scripts/check_status.py`，等于在 `uv run` 里再套一层 | 改为「当前解释器 → 仓库内 `.venv` → `uv run`」；当前解释器能 import pytest 就直接用 |
+
+修完复测：模拟克隆里 `check_status.py` 输出「跳过 测试总数 外层 PLAN.md 不存在 / [OK] 全部一致」，exit 0——外层计划文档缺失被正确跳过，而不是判失败。
 ### 已知缺陷
 
 | 缺陷 | 影响 | 状态 |

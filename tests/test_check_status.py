@@ -111,3 +111,11 @@ def test_run_stdout_drops_stderr(tmp_path):
     code = "import sys; print('out'); print('warning: noise', file=sys.stderr)"
     assert check_status.run_stdout([sys.executable, "-c", code], cwd=tmp_path).strip() == "out"
     assert "noise" in check_status.run([sys.executable, "-c", code], cwd=tmp_path)
+
+
+def test_collect_command_prefers_the_running_interpreter():
+    """CI 里是 uv run python scripts/…：当前解释器就有 pytest，不该再套一层 uv run。"""
+    command = check_status.pytest_collect_command()
+
+    assert command[0] == sys.executable
+    assert command[1:3] == ["-m", "pytest"]

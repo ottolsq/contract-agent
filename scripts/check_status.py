@@ -16,6 +16,7 @@ docs/test-records.md —— 那份带日期，不参与核对。
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import subprocess
@@ -148,11 +149,17 @@ def count_dirty(porcelain: str) -> int:
 
 
 def pytest_collect_command() -> list[str]:
-    """优先用项目自己的解释器。
+    """挑一个能直接跑 pytest 的解释器。
 
-    `uv run` 要先拿 uv 缓存锁，受限环境里会被拒，脚本于是报"测试 -1"，
-    看起来像文档数字不对（技术债 P1-4）。venv 已存在时直接用它。
+    顺序是「当前解释器 → 仓库内 .venv → uv run」，理由各不相同：
+    - 当前解释器：`uv run python scripts/check_status.py` 时它就是项目环境，
+      省掉一层 `uv run` 嵌套；CI 与本地都走这一条。
+    - 仓库内 .venv：直接 `python scripts/check_status.py` 时当前解释器可能没有依赖。
+    - uv run：最后兜底。受限环境里它会因 uv 缓存锁失败（技术债 P1-4），
+      所以只在前两条都不可用时才用。
     """
+    if importlib.util.find_spec("pytest") is not None:
+        return [sys.executable, "-m", "pytest", "--collect-only", "-q"]
     for candidate in (
         REPO / ".venv" / "Scripts" / "python.exe",
         REPO / ".venv" / "bin" / "python",

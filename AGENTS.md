@@ -6,7 +6,7 @@
 
 ```bash
 uv sync                                                          # 安装依赖（pyproject + uv.lock）
-uv run pytest                                                    # 全量测试（432 用例）
+uv run pytest                                                    # 全量测试（433 用例）
 uv run python scripts/build_index.py --rebuild                   # 构建法条索引（约 30 秒）
 uv run uvicorn contract_agent.main:app --reload --app-dir src    # 启动服务（默认 8000）
 uv run streamlit run ui/app.py                                   # 启动界面（审查台 / 评测看板 / 检索实验室）
@@ -24,7 +24,7 @@ uv run ruff check .                                              # lint（配置
 
 不靠"看起来对了"，每条都能执行：
 
-- **改代码**：`uv run pytest` 必须全绿（432 个用例，退出码必须为 0）。受限环境里 `conftest.py` 会自动把 basetemp 与 `tempfile.tempdir` 切到 `data/tmp`，不需要手动处理；**新增失败一律不允许**。
+- **改代码**：`uv run pytest` 必须全绿（433 个用例，退出码必须为 0）。受限环境里 `conftest.py` 会自动把 basetemp 与 `tempfile.tempdir` 切到 `data/tmp`，不需要手动处理；**新增失败一律不允许**。
 - **改界面**：`ui/views/` 下每个页面都要能在 `AppTest` 里无头渲染（`tests/test_ui_views.py` 兜住"模块导入失败却渲染出空页面"的情况）。改视觉同步改 `ui/theme.py` 的 token，不要在页面里写死颜色。
 - **改合同样本或任何文本导入**：先跑
 
@@ -55,6 +55,7 @@ uv run ruff check .                                              # lint（配置
 ## 提交习惯
 
 - 每批一个可演示增量：代码 + 测试 + 文档同步，一起提交
+- CI（`.github/workflows/check.yml`）在 push 与 PR 上跑 `uv sync --frozen` → `pytest` → 两个检查脚本；本地提交前跑同样这三件事即可对齐
 - 提交信息用 `type: 英文 subject`，正文写清取舍与理由
 - 关键决策写 `docs/adr/`，阶段结论写 `docs/history/`，验收数字写 `docs/test-records.md`
 - 技术债登记在 `docs/tech-debt.md`，结案时写明依据

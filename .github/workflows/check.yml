@@ -1,0 +1,33 @@
+name: check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      # --frozen：uv.lock 与 pyproject 不一致时直接失败，别让 CI 悄悄重新解析
+      - name: Install
+        run: uv sync --frozen
+
+      # 全量测试；其中 tests/test_lint.py 内含 ruff 门禁
+      - name: Test
+        run: uv run pytest -q
+
+      # 文档数字与实测一致（克隆里没有外层 PLAN.md，这一项会自动跳过）
+      - name: Docs numbers
+        run: uv run python scripts/check_status.py
+
+      # 代码契约：语法 / 依赖声明 / 配置 / 路由 / 本地 ASGI 冒烟，不联网、不需要 Key
+      - name: Code contract
+        run: uv run python scripts/check_code.py
