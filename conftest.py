@@ -103,3 +103,13 @@ def _reset_retrieval_cache():
     reset_cache()
     yield
     reset_cache()
+
+
+@pytest.fixture(autouse=True)
+def _reset_llm_breaker():
+    """熔断器是进程级的：每个用例从"未熔断"开始，避免用例之间串状态。"""
+    from contract_agent.llm import reset_breaker
+
+    reset_breaker()
+    yield
+    reset_breaker()

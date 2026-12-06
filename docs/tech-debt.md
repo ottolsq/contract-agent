@@ -21,7 +21,6 @@
 
 | ID | 债务 | 证据 | 影响 | 下一步 |
 |---|---|---|---|---|
-| P1-2 | LLM 侧无总预算 / 熔断 / 降级 | `llm.py` 只有 OpenAI 客户端的 `max_retries` | 单条预算与 `max_steps` 由 W4 spec 5.6 覆盖；**跨请求总预算、熔断、降级链仍缺** | W4 判定节点跑起来后，用真实调用量定阈值 |
 | P1-7 | 知识库 07 / 08 / 14 仍写「W4 引入 LangGraph」 | `reviews/knowledge/07-agent-basics.md` 第 309 行；`08-agent-orchestration.md` 第 216–258 行；`14-interview.md` 第 71 行 | 与已批准的自建编排方案矛盾，复习时会误导 | 保留 LangGraph 机制讲解，把结论改成"评估后不引入"并附 W4 spec 第 4 节四条对照 |
 
 ## P2
@@ -57,6 +56,7 @@
 | `retriever.format_hits` 是死代码 | 已删除 | 2026-11-15 |
 | LLM 无重试机制 | 已修：`llm_max_retries` 默认 3，429 重试、400 不重试 | W1 |
 | 空索引 / 模型不匹配 / 重建索引后句柄失效等 7 项 | 已修 | W2 代码审查，`8f97745` |
+| LLM 侧无总预算 / 熔断 / 降级（原 P1-2） | **熔断与预算已加**：`llm.complete` / `stream_chat` 共用一个连续失败计数器，达到 `llm_failure_threshold` 后暂停请求 `llm_breaker_seconds` 秒（窗口到期放行一次探测）；审查编排按 `review_max_llm_calls` 卡单次调用总量，超出后剩余条款标记「未判定 / 超出预算」且**不写入断点**（下次重跑重判）。阈值依据来自 P1-3 的实测：2 条款 = 12 次调用（约 6 次/条），30 条上限下正常规模约 180 次，预算默认 240 只兜底不误伤。降级链维持原状（分类退规则、汇总退确定性摘要、单条失败进人工复核） | 2026-12-06，`tests/test_llm_breaker.py`（4 例）+ `test_review.py` 的预算用例 |
 | 检索结果无缓存（原 P1-6） | **已加**：缓存两路原始结果（dense 命中 / BM25 排名），不是融合后的列表——融合是纯算术，编码与打分才是开销，这样 `retrieve` 与 `retrieve_traced` 共用一份缓存且不会有两套口径。键 = (查询, 法域, 候选数, **索引指纹**)，指纹取 `chroma.sqlite3` 与语料文件的 `mtime_ns`，重建索引 / 换语料自动失效，不依赖「记得手动清」。实测 100 道评测题：冷启 2904 ms（29.0 ms/题），同批查询再跑 99 ms（0.99 ms/题）= **3.4%** | 2026-12-06，`tests/test_retrieval_cache.py`（5 例）+ 基准脚本 |
 | `.env` 里的 `HF_ENDPOINT` 不生效（原 P1-1） | **已修**：`Settings` 增加 `hf_endpoint`（不再被 `extra="ignore"` 吞掉）；`embeddings` 在 `import sentence_transformers` 之前把它写进环境变量，优先级为「真实环境变量 > .env > 内置默认」。修的过程中撞到第二个坑：最初的实现是在导入 embeddings 时就把默认镜像写进 `os.environ`，而 pydantic-settings 里环境变量优先于 .env，配置的地址反而永远读不到——现在模块导入时不碰环境变量 | 2026-12-06，`tests/test_embeddings_env.py`（4 例）+ 用临时 .env 实跑验证 |
 | 成本与用量统计缺失（原 P1-3） | **用量已记**：`llm.complete` / `stream_chat` 通过 `on_usage` 回报 token；审查编排用一个 `UsageMeter` 汇总分类 + 逐条判定 + 汇总的调用，写进报告的 `usage.llm` 并在界面显示；三个流式接口都按 `trace_id` 记 `llm_calls` / `prompt_tokens` / `completion_tokens`。实测一次 2 条款审查：12 次调用、17170 tokens | 2026-12-06，`tests/test_llm_usage.py`（5 例） + `test_review.py` 的 meter 透传用例 |

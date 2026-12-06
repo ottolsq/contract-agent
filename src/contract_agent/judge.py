@@ -25,7 +25,7 @@ from typing import Any
 from . import tools
 from .clauses import Clause
 from .config import Settings, get_settings
-from .llm import UsageMeter, complete
+from .llm import CircuitOpenError, UsageMeter, complete
 from .prompts import build_judge_messages
 from .retriever import domains_for
 
@@ -339,6 +339,9 @@ async def judge_clause(
                 temperature=0.0,
                 on_usage=meter.add if meter else None,
             )
+        except CircuitOpenError as exc:
+            # 熔断时直接说出"暂停多少秒"，比抛个类名有用得多
+            return _failed(clause.clause_no, str(exc), steps=step, elapsed_ms=elapsed(), trace=trace)
         except Exception as exc:
             return _failed(
                 clause.clause_no, f"模型调用失败：{type(exc).__name__}", steps=step, elapsed_ms=elapsed(), trace=trace

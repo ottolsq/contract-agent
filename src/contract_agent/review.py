@@ -270,6 +270,7 @@ async def review_events(
     payloads: list[dict[str, Any]] = []
     failures: list[dict[str, Any]] = []
     total = len(clauses)
+    budget = settings.review_max_llm_calls
     # 续跑只复用「同一合同类型下、同一判定规则版本、上次真正判定成功」的结论：
     # 失败条款要重判；切换审查类型会让之前的域过滤失效，整份重判。
     cached_type = (state or {}).get("contract_type")
@@ -292,6 +293,16 @@ async def review_events(
 
         if reusable:
             payload = cached
+        elif meter.calls >= budget:
+            # 预算花完了：这条不判，也**不写进断点**——它不是结论，重跑时应当重判
+            payload = _clause_payload(
+                clause,
+                JudgeResult(
+                    clause_no=clause.clause_no,
+                    status="failed",
+                    failure_reason=f"超出本次审查的模型调用预算（{budget} 次），未判定",
+                ),
+            )
         else:
             result = await judge_clause(
                 clause,

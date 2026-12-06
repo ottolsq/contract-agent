@@ -1,3 +1,4 @@
+import time
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from typing import Any
@@ -30,6 +31,64 @@ class Usage:
             completion_tokens=int(getattr(usage, "completion_tokens", 0) or 0),
             total_tokens=int(getattr(usage, "total_tokens", 0) or 0),
         )
+
+
+class CircuitOpenError(RuntimeError):
+    """连续失败达到阈值：短时间内不再请求上游。"""
+
+
+class _CircuitBreaker:
+    """连续失败计数。
+
+    单次调用内部已有 max_retries；这里管的是跨调用：上游整体不可用时，30 条条款 ×
+    每条约 6 步 × 内部 3 次重试，会把"等一个超时"放大成几分钟的无意义请求。
+    """
+
+    def __init__(self) -> None:
+        self._failures = 0
+        self._opened_at: float | None = None
+
+    def check(self, *, threshold: int, reset_seconds: float) -> None:
+        if self._opened_at is None:
+            return
+        waited = time.monotonic() - self._opened_at
+        if waited >= reset_seconds:
+            # 到了探测窗口：放行一次，成功了就彻底恢复，再失败就重新打开
+            self._failures = 0
+            self._opened_at = None
+            return
+        raise CircuitOpenError(
+            f"模型服务连续失败 {self._failures} 次，已暂停请求，{reset_seconds - waited:.0f} 秒后重试"
+        )
+
+    def record_success(self) -> None:
+        self._failures = 0
+        self._opened_at = None
+
+    def record_failure(self, *, threshold: int) -> None:
+        self._failures += 1
+        if self._failures >= threshold:
+            self._opened_at = time.monotonic()
+
+    def reset(self) -> None:
+        self._failures = 0
+        self._opened_at = None
+
+    @property
+    def open(self) -> bool:
+        return self._opened_at is not None
+
+
+_breaker = _CircuitBreaker()
+
+
+def breaker_state() -> dict[str, Any]:
+    """熔断器当前状态，供日志与测试使用。"""
+    return {"open": _breaker.open, "failures": _breaker._failures}
+
+
+def reset_breaker() -> None:
+    _breaker.reset()
 
 
 @dataclass
@@ -107,17 +166,23 @@ async def stream_chat(
         # 少数网关不认识这个参数；关掉开关即可退回"只记调用次数、不记 token"
         options["stream_options"] = {"include_usage": True}
 
-    stream: Any = await client.chat.completions.create(**options)
-    usage: Usage | None = None
-    async for chunk in stream:
-        # 最后一帧只有 usage、没有 choices，先取用量再判断内容
-        if getattr(chunk, "usage", None) is not None:
-            usage = Usage.from_api(chunk.usage)
-        if not chunk.choices:
-            continue
-        delta = chunk.choices[0].delta.content
-        if delta:
-            yield delta
+    _breaker.check(threshold=settings.llm_failure_threshold, reset_seconds=settings.llm_breaker_seconds)
+    try:
+        stream: Any = await client.chat.completions.create(**options)
+        usage: Usage | None = None
+        async for chunk in stream:
+            # 最后一帧只有 usage、没有 choices，先取用量再判断内容
+            if getattr(chunk, "usage", None) is not None:
+                usage = Usage.from_api(chunk.usage)
+            if not chunk.choices:
+                continue
+            delta = chunk.choices[0].delta.content
+            if delta:
+                yield delta
+    except Exception:
+        _breaker.record_failure(threshold=settings.llm_failure_threshold)
+        raise
+    _breaker.record_success()
 
     if on_usage is not None:
         on_usage(usage or Usage())
@@ -136,13 +201,19 @@ async def complete(
     温度默认走配置；分类这类确定性任务由调用方传 0.0。
     """
     client = get_client(settings)
-    response: Any = await client.chat.completions.create(
-        model=settings.llm_model,
-        messages=messages,
-        temperature=settings.llm_temperature if temperature is None else temperature,
-        max_tokens=settings.llm_max_tokens if max_tokens is None else max_tokens,
-        stream=False,
-    )
+    _breaker.check(threshold=settings.llm_failure_threshold, reset_seconds=settings.llm_breaker_seconds)
+    try:
+        response: Any = await client.chat.completions.create(
+            model=settings.llm_model,
+            messages=messages,
+            temperature=settings.llm_temperature if temperature is None else temperature,
+            max_tokens=settings.llm_max_tokens if max_tokens is None else max_tokens,
+            stream=False,
+        )
+    except Exception:
+        _breaker.record_failure(threshold=settings.llm_failure_threshold)
+        raise
+    _breaker.record_success()
     if on_usage is not None:
         on_usage(Usage.from_api(getattr(response, "usage", None)))
     if not response.choices:

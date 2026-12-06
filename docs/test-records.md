@@ -428,6 +428,23 @@ python scripts/evaluate.py --mode retrieval --dataset data/eval/eval_v1.jsonl \
 
 顺带一个行为：`top_k` 变化不构成缓存失效，因为 hybrid 融合前两路取的是同一个候选数（`max(top_k, hybrid_candidates)`）——这一条也写进了用例。
 
+**熔断与单次审查预算（2026-12-06，原 P1-2）**
+
+| 机制 | 位置 | 行为 |
+|---|---|---|
+| 熔断 | `llm.py` 的 `_CircuitBreaker` | 连续失败达到 `llm_failure_threshold` 后暂停请求 `llm_breaker_seconds` 秒；抛 `CircuitOpenError`，调用方不必再等一次超时 |
+| 探测恢复 | 同上 | 窗口到期放行一次；成功则清零，失败则重新打开 |
+| 单次预算 | `review.py` `review_max_llm_calls` | 超出后剩余条款标记「未判定 / 超出预算」，**不写入断点**，下次重跑重判 |
+| 提示 | `judge.py` | 熔断时 `failure_reason` 直接是"暂停请求，N 秒后重试"，而不是一个类名 |
+
+**阈值不是拍脑袋**：来自 P1-3 的实测——2 条款审查用掉 12 次调用，约 6 次/条。按 `MAX_CLAUSES=30` 的上限，正常规模约 `30 × 6 + 2 = 182` 次，预算默认 240 只兜底、不误伤正常合同。
+
+**为什么熔断比预算更关键**：单次调用内部已有 `max_retries=3`，但上游整体挂掉时，30 条 × 每条最多 6 步 × 3 次重试 = 540 次 HTTP 尝试，等于把"等一次超时"放大成几分钟。测试里断言的是"第四次根本不打到客户端"。
+
+用例（`tests/test_llm_breaker.py`，4 例）：达到阈值后停手、成功清零计数、窗口到期放行探测、流式调用同样触发。
+
+`conftest.py` 新增熔断器重置夹具：它是进程级状态，不重置会让上一条用例的失败串到下一条。
+
 ### 已知缺陷
 
 | 缺陷 | 影响 | 状态 |

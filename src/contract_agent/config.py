@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     # 少数 OpenAaI 兼容网关不认识这个参数，报错时关掉即可：只失去 token 数，
     # 调用次数仍然照记。
     llm_stream_usage: bool = True
+    # 熔断：连续失败达到阈值后暂停请求上游，避免"上游挂了但每一轮还在重试"。
+    # 单次调用内部已有 max_retries，这里管的是跨调用。
+    llm_failure_threshold: int = Field(default=5, ge=1)
+    llm_breaker_seconds: float = Field(default=30.0, gt=0)
     # 向量库持久化目录，索引属于构建产物，不入库
     chroma_dir: str = "data/chroma"
     # 启动时预加载 embedding 模型：线上建议开启，避免首个请求等十几秒；
@@ -42,6 +46,10 @@ class Settings(BaseSettings):
     hybrid_candidates: int = Field(default=100, ge=1)
     # 法条语料路径：BM25 索引与评测都从这里读，与 build_index 的输入保持一致
     laws_jsonl: str = "data/processed/laws.jsonl"
+
+    # 单次审查的模型调用上限。正常规模（30 条 × 每条约 5 次 + 分类 + 汇总）远低于此值；
+    # 这道闸是给"条款上限或步数被调大"兜底，超出的条款标记为未判定而不是静默丢弃。
+    review_max_llm_calls: int = Field(default=240, ge=1)
 
     # embedding 模型下载源。留空表示用内置默认（hf-mirror.com）。
     # huggingface_hub 在 import 时就读取 HF_ENDPOINT，所以这个值由 embeddings

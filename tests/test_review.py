@@ -102,10 +102,11 @@ def stubs(monkeypatch):
 
 
 async def _collect(store, **kwargs):
+    settings = kwargs.pop("settings", None) or _settings()
     events = []
     async for event in review_events(
         kwargs.pop("contract", CONTRACT),
-        settings=_settings(),
+        settings=settings,
         store_factory=lambda rid: store,
         **kwargs,
     ):
@@ -465,3 +466,31 @@ async def test_review_passes_the_usage_meter_down(store, monkeypatch):
     assert usage["calls"] == 1
     assert usage["prompt_tokens"] == 10
     assert usage["total_tokens"] == 12
+
+
+async def test_review_stops_judging_when_the_call_budget_is_spent(store, monkeypatch):
+    """预算用完后剩下的条款标为未判定，而不是继续烧调用。"""
+    from contract_agent.llm import Usage
+
+    judged: list[str] = []
+
+    async def counting_judge(clause, **kwargs):
+        judged.append(clause.clause_no)
+        meter = kwargs.get("meter")
+        if meter is not None:
+            meter.add(Usage(prompt_tokens=1, completion_tokens=1, total_tokens=2))
+        return _ok(clause.clause_no)
+
+    monkeypatch.setattr(review_module, "judge_clause", counting_judge)
+    settings = Settings(
+        _env_file=None, llm_api_key="test-key", warmup_on_startup=False, review_max_llm_calls=2
+    )
+
+    events = await _collect(store, settings=settings)
+    report = events[-1].payload["report"]
+    statuses = [clause["status"] for clause in report["clauses"]]
+
+    assert len(judged) == 2
+    assert statuses == ["ok", "ok", "failed"]
+    assert "调用预算" in report["clauses"][2]["failure_reason"]
+    assert any("调用预算" in (item.get("reason") or "") for item in report["failures"])
