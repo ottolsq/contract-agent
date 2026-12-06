@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     # 法条语料路径：BM25 索引与评测都从这里读，与 build_index 的输入保持一致
     laws_jsonl: str = "data/processed/laws.jsonl"
 
+    # embedding 模型下载源。留空表示用内置默认（hf-mirror.com）。
+    # huggingface_hub 在 import 时就读取 HF_ENDPOINT，所以这个值由 embeddings
+    # 在加载模型前写回环境变量；真实的同名环境变量优先于它。
+    hf_endpoint: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

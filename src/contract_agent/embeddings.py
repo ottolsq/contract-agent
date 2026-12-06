@@ -9,20 +9,39 @@
 from __future__ import annotations
 
 import os
-
-# huggingface_hub 在导入时读取该变量，所以必须在导入 sentence_transformers 之前设置
-os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
-os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
-
 from functools import lru_cache
+
+from .config import get_settings
 
 MODEL_NAME = "BAAI/bge-small-zh-v1.5"
 QUERY_PREFIX = ""
+DEFAULT_HF_ENDPOINT = "https://hf-mirror.com"
+
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+
+
+def _apply_hf_endpoint() -> str:
+    """把下载源写进环境变量，返回最终生效的值。
+
+    优先级：真实环境变量 > 配置（.env） > 内置默认。
+
+    必须在 import sentence_transformers 之前调用：huggingface_hub 在导入时读取
+    HF_ENDPOINT。也**不能**改成在导入本模块时写默认值——那会把 HF_ENDPOINT 塞进
+    os.environ，而 pydantic-settings 里环境变量优先于 .env，用户配的地址就永远读不到
+    （P1-1 就是这个坑的另一半）。
+    """
+    current = os.environ.get("HF_ENDPOINT")
+    if current:
+        return current
+    endpoint = get_settings().hf_endpoint.strip() or DEFAULT_HF_ENDPOINT
+    os.environ["HF_ENDPOINT"] = endpoint
+    return endpoint
 
 
 @lru_cache(maxsize=1)
 def get_model(model_name: str = MODEL_NAME):
     """进程内只加载一次；首次加载约 1–2 秒。"""
+    _apply_hf_endpoint()
     from sentence_transformers import SentenceTransformer
 
     return SentenceTransformer(model_name)

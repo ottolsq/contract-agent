@@ -21,7 +21,6 @@
 
 | ID | 债务 | 证据 | 影响 | 下一步 |
 |---|---|---|---|---|
-| P1-1 | `.env` 里的 `HF_ENDPOINT` 不生效 | `config.py` 无该字段且 `extra="ignore"`；`embeddings.py` 用 `os.environ.setdefault` 兜底 | 用户按 `.env.example` 注释改镜像地址无效，只是默认值碰巧可用 | `Settings` 增加 `hf_endpoint`，在导入 `sentence_transformers` 之前写入 `os.environ` |
 | P1-2 | LLM 侧无总预算 / 熔断 / 降级 | `llm.py` 只有 OpenAI 客户端的 `max_retries` | 单条预算与 `max_steps` 由 W4 spec 5.6 覆盖；**跨请求总预算、熔断、降级链仍缺** | W4 判定节点跑起来后，用真实调用量定阈值 |
 | P1-6 | 检索结果无缓存 | `retriever.retrieve` 每次两路全量查询 | W4 逐条审查会成倍放大检索与调用量 | 按条款文本 hash 缓存；缓存键要带索引版本，避免重建索引后命中旧结果 |
 | P1-7 | 知识库 07 / 08 / 14 仍写「W4 引入 LangGraph」 | `reviews/knowledge/07-agent-basics.md` 第 309 行；`08-agent-orchestration.md` 第 216–258 行；`14-interview.md` 第 71 行 | 与已批准的自建编排方案矛盾，复习时会误导 | 保留 LangGraph 机制讲解，把结论改成"评估后不引入"并附 W4 spec 第 4 节四条对照 |
@@ -59,6 +58,7 @@
 | `retriever.format_hits` 是死代码 | 已删除 | 2026-11-15 |
 | LLM 无重试机制 | 已修：`llm_max_retries` 默认 3，429 重试、400 不重试 | W1 |
 | 空索引 / 模型不匹配 / 重建索引后句柄失效等 7 项 | 已修 | W2 代码审查，`8f97745` |
+| `.env` 里的 `HF_ENDPOINT` 不生效（原 P1-1） | **已修**：`Settings` 增加 `hf_endpoint`（不再被 `extra="ignore"` 吞掉）；`embeddings` 在 `import sentence_transformers` 之前把它写进环境变量，优先级为「真实环境变量 > .env > 内置默认」。修的过程中撞到第二个坑：最初的实现是在导入 embeddings 时就把默认镜像写进 `os.environ`，而 pydantic-settings 里环境变量优先于 .env，配置的地址反而永远读不到——现在模块导入时不碰环境变量 | 2026-12-06，`tests/test_embeddings_env.py`（4 例）+ 用临时 .env 实跑验证 |
 | 成本与用量统计缺失（原 P1-3） | **用量已记**：`llm.complete` / `stream_chat` 通过 `on_usage` 回报 token；审查编排用一个 `UsageMeter` 汇总分类 + 逐条判定 + 汇总的调用，写进报告的 `usage.llm` 并在界面显示；三个流式接口都按 `trace_id` 记 `llm_calls` / `prompt_tokens` / `completion_tokens`。实测一次 2 条款审查：12 次调用、17170 tokens | 2026-12-06，`tests/test_llm_usage.py`（5 例） + `test_review.py` 的 meter 透传用例 |
 | 无 CI；两个检查脚本依赖 `uv`（原 P1-4） | **已修**：两个脚本移入 `scripts/` 并各配测试 （`test_check_status.py` 16 例、`test_check_code.py` 8 例）；`uv run` 依赖改为当前解释器优先；CI 已接（`.github/workflows/check.yml`，push / PR 上跑 `uv sync --frozen` → `pytest` → 两个检查脚本） | 2026-12-06，与 lint 门禁同批；CI 那次提交见 git log |
 | 无 lint / 类型检查（原 P1-5） | **已接 ruff**：规则集 `E4/E7/E9/F/W/I/B/UP`，配置在 `pyproject.toml`，并有一条 pytest 门禁（`tests/test_lint.py`，缺 ruff 直接失败不跳过）。首轮清掉 32 处告警，其中 **1 处是真 bug**：`scripts/check_status.py` 里混进了一个 JS 变量名 `BT`，只在"统计不到用例数"的兜底分支会 NameError。mypy 仍未接（原条目里的"可选"） | 2026-12-06，`tests/test_lint.py` |

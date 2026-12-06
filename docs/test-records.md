@@ -383,6 +383,26 @@ python scripts/evaluate.py --mode retrieval --dataset data/eval/eval_v1.jsonl \
 数字本身也说明问题：**2 条条款用掉 12 次模型调用**（分类 1 + 两条判定各若干步 + 汇总 1）。没有这行日志之前，这个量级完全不可见。
 
 **为什么没做费用估算**：内置价目表会过期，换个模型立刻算错。另立 P2-18：加可选单价配置，配了才算金额。
+**HF_ENDPOINT 生效了（2026-12-06，原 P1-1）**
+
+原先两处都不对：`Settings` 没有 `hf_endpoint` 字段，`extra="ignore"` 把它静默吞掉；`embeddings` 又只认环境变量，.env 里的值从来没进过环境。
+
+| 改动 | 说明 |
+|---|---|
+| `config.py` | 新增 `hf_endpoint`，空串表示用内置默认 |
+| `embeddings.py` | `_apply_hf_endpoint()` 在 `import sentence_transformers` 之前把值写进 `os.environ`；优先级「真实环境变量 > .env > 内置默认」 |
+| `.env.example` | `HF_ENDPOINT=` 取消注释，写清优先级 |
+
+**修的过程中撞到第二个坑**：第一版在导入 `embeddings` 时就把默认镜像写进 `os.environ`。但 pydantic-settings 里**环境变量优先于 .env**，于是 `Settings.hf_endpoint` 读到的永远是我们自己塞的默认值，用户配的地址反而读不到——等于把 P1-1 换个方式重演。现在模块导入阶段不碰环境变量，只在加载模型前写。
+
+实跑验证（临时目录 + 临时 .env，不复用仓库那份）：
+
+| 观测点 | 值 |
+|---|---|
+| `settings.hf_endpoint` | `https://my-mirror.invalid`（来自 .env） |
+| 导入时的环境变量 | `None`（不再被污染） |
+| 加载模型前生效值 | `https://my-mirror.invalid` |
+
 ### 已知缺陷
 
 | 缺陷 | 影响 | 状态 |
