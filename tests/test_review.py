@@ -402,3 +402,21 @@ async def test_old_checkpoint_without_preamble_is_rejudged(stubs, monkeypatch):
 
     assert seen == ["合同编号：A-1\n第一条 甲。"]  # 只有被改动过的第一条重判
     assert "合同编号" in legacy.state["clauses"][0]["text"]
+
+
+async def test_clause_event_carries_the_body_for_streaming(store, stubs):
+    """判完一条就发这一条的内容：界面据此边判边显示，不必等整份报告。"""
+    events = await _collect(store)
+
+    clause_events = [event.payload for event in events if event.kind == "clause"]
+    report = events[-1].payload["report"]
+
+    assert len(clause_events) == 3
+    for payload, clause in zip(clause_events, report["clauses"]):
+        assert payload["clause_no"] == clause["clause_no"]
+        assert payload["reasoning"] == clause["reasoning"]
+        assert payload["suggestion"] == clause["suggestion"]
+        assert payload["basis"] == clause["basis"]
+
+    # 原文不进事件：界面用不到，它只由最终报告携带
+    assert all("text" not in payload for payload in clause_events)

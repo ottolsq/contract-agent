@@ -250,6 +250,33 @@ python scripts/evaluate.py --mode retrieval --dataset data/eval/eval_v1.jsonl \
 子进程的环境变量也改成继承 `os.environ`——只给 `PYTHONPATH` 会让 Windows 上的子解释器起不来，且报错看不出根因。
 
 实测：`scripts/check_code.py` 退出码 0「通过（0 个警告）」，`scripts/check_status.py` 退出码 0「一致」，两个外层 shim 同样通过；`tests/test_check_code.py` 8 个用例 + `tests/test_check_status.py` 15 个用例。
+**审查结果改为边判边出（2026-12-06）**
+
+现象：审查过程中只有阶段条和 `第 i/n 条` 的计数，条款内容要等整份报告到齐才一次性出现。
+根因不在模型：`judge_clause` 判完一条时，依据 / 理由 / 建议已经在 `payload` 里，
+但 `clause` 事件只发了 `index / total / clause_no / status / risk_level`，正文全压在最后的 `report`。
+
+| 改动 | 位置 |
+|---|---|
+| `clause` 事件带上 `basis / reasoning / suggestion / failure_reason`（原文 `text` 与 `rules_version` 不进事件，界面用不到，仍由报告携带） | `src/contract_agent/review.py` |
+| 页面把每张卡追加到实时区域，判完一条画一条；全部结束后清掉实时区、按风险重新分组 | `ui/views/review.py`（新增 `_card_html` / `_feed_html`，流式与报告共用同一份卡渲染） |
+
+真实服务实测（3 条合成合同，`POST /api/review/stream`，时间是本机观测）：
+
+```text
+ 0.2s  stage classify 识别合同类型
+ 1.4s  stage split 3 条（article）
+ 5.5s  clause 1/3  第一条  risk=high  内容=有  理由=本条款有两处违法点…
+ 8.8s  clause 2/3  第二条  risk=high  内容=有  理由=该条款有两处违反法律强制性规定…
+26.9s  clause 3/3  第三条  risk=None  内容=无（判定失败，failure_reason 携带原因）
+26.9s  stage summarize 汇总报告
+28.1s  report 条款=3 失败=1
+```
+
+内容在第 5.5 秒就到了，整份报告 28.1 秒才到——这就是"边判边出"与"一次性输出"的差别。
+失败条款同样能立刻显示：它带 `failure_reason`，卡片走"判定失败：…"分支。
+
+测试：`test_review.py` 断言事件内容与报告一致且不含原文；`test_ui_app.py` 断言实时区按到达顺序追加、计数正确、字段缺失的失败事件也能渲染。
 ### 已知缺陷
 
 | 缺陷 | 影响 | 状态 |

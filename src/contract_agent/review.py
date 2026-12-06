@@ -307,6 +307,9 @@ async def review_events(
         if payload["status"] == "failed":
             failures.append({"clause_no": payload["clause_no"], "reason": payload.get("failure_reason")})
 
+        # 判完一条就把这一条的内容发出去：界面据此边判边显示，
+        # 不必等整份报告。text / rules_version 不进事件——界面用不到原文，
+        # 它们仍由最终报告携带。
         yield ReviewEvent(
             "clause",
             {
@@ -316,6 +319,10 @@ async def review_events(
                 "status": payload["status"],
                 "risk_level": payload.get("risk_level"),
                 "cached": reusable,
+                "basis": payload.get("basis") or [],
+                "reasoning": payload.get("reasoning") or "",
+                "suggestion": payload.get("suggestion") or "",
+                "failure_reason": payload.get("failure_reason") or "",
             },
         )
 

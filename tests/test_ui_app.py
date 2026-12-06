@@ -350,3 +350,39 @@ def test_loaded_sample_is_not_reapplied_after_return(monkeypatch):
     at.run()
 
     assert at.text_area[0].value == "我改过的正文"
+
+
+def test_feed_renders_cards_while_streaming(monkeypatch):
+    """逐条判定时，卡片和计数都要随事件出现。"""
+    from ui.views import review as review_view
+
+    first = review_view._card_html(
+        {
+            "clause_no": "第一条",
+            "status": "ok",
+            "risk_level": "high",
+            "basis": [{"law": "劳动合同法", "article_no": 19}],
+            "reasoning": "试用期超限",
+            "suggestion": "缩短至六个月",
+        }
+    )
+    second = review_view._card_html({"clause_no": "第二条", "status": "ok"})
+
+    html = review_view._feed_html(
+        [first, second], 2, 5, {"high": 1, "medium": 0, "low": 0, "none": 1}
+    )
+
+    assert "正在逐条判定" in html
+    assert "2/5" in html
+    assert "试用期超限" in html  # 已经判完的内容立刻可见
+    assert html.index("第一条") < html.index("第二条")  # 按判定顺序追加
+
+
+def test_card_html_tolerates_a_minimal_event(monkeypatch):
+    """事件字段缺失时也要能渲染——失败条款本来就只带 failure_reason。"""
+    from ui.views import review as review_view
+
+    html = review_view._card_html({"clause_no": "第二条", "status": "failed", "failure_reason": "步数用尽"})
+
+    assert "第二条" in html
+    assert "步数用尽" in html

@@ -111,6 +111,34 @@ def _basis(item: dict[str, Any]) -> list[tuple[str, int]]:
     ]
 
 
+def _card_html(item: dict[str, Any]) -> str:
+    """一条条款卡。流式事件与最终报告都走这里，避免两处渲染不一致。"""
+    return T.clause_card(
+        str(item.get("clause_no", "")),
+        risk=item.get("risk_level"),
+        status=str(item.get("status", "ok")),
+        basis=_basis(item),
+        reason=str(item.get("reasoning") or ""),
+        advice=str(item.get("suggestion") or ""),
+        failure=str(item.get("failure_reason") or ""),
+    )
+
+
+def _feed_html(
+    cards: list[str], judged: int, total: int, counted: dict[str, int]
+) -> str:
+    """逐条判定时的实时列表：判完一条就多一张卡。"""
+    header = (
+        f'<div class="grouph"><span class="t">正在逐条判定</span>'
+        f'<span class="n">{judged}/{total}</span><span class="r"></span>'
+        f'<span class="n">高风险 {counted["high"]}　中 {counted["medium"]}　'
+        f"低 {counted['low']}　无 {counted['none']}</span></div>"
+        f'<div style="font-size:.82rem;color:{T.MUTE};margin:-.3rem 0 .9rem">'
+        f"每判定完一条就出现一张卡；全部结束后会按风险重新分组。</div>"
+    )
+    return header + "".join(cards)
+
+
 # --------------------------------------------------------------------------
 # 流程条
 # --------------------------------------------------------------------------
@@ -135,7 +163,8 @@ def _run_review(contract_text: str, contract_type: str, base_url: str) -> bool:
     """跑一次审查。返回是否拿到报告。界面里的实时反馈都在这里更新。"""
     flow = st.empty()
     progress = st.progress(0.0, text="准备中…")
-    live = st.empty()
+    feed = st.empty()
+    cards: list[str] = []
 
     done: set[str] = set()
     details: dict[str, str] = {}
@@ -165,18 +194,16 @@ def _run_review(contract_text: str, contract_type: str, base_url: str) -> bool:
                 risk = payload.get("risk_level")
                 if risk in counted:
                     counted[risk] += 1
+                cards.append(_card_html(payload))
                 if total:
                     progress.progress(
                         min(last_index / total, 1.0),
                         text=f"逐条判定　第 {last_index}/{total} 条",
                     )
-                    live.markdown(
-                        f'<div style="font-size:.86rem;color:{T.MUTE};font-family:{T.FONT_MONO}">'
-                        f"{T.esc(str(payload.get('clause_no', '')))}　"
-                        f"高风险 {counted['high']}　中 {counted['medium']}　"
-                        f"低 {counted['low']}　无 {counted['none']}</div>",
-                        unsafe_allow_html=True,
-                    )
+                feed.markdown(
+                    _feed_html(cards, last_index, total, counted),
+                    unsafe_allow_html=True,
+                )
                 # judge 不进 done：它一直是"进行中"，直到 summarize 才结束
                 details["judge"] = f"{last_index}/{total}" if total else ""
                 flow.markdown(_stage_html(done, "judge", details), unsafe_allow_html=True)
@@ -188,7 +215,7 @@ def _run_review(contract_text: str, contract_type: str, base_url: str) -> bool:
     except api.ApiError as exc:
         progress.empty()
         flow.empty()
-        live.empty()
+        feed.empty()
         st.error(str(exc))
         return False
 
@@ -196,13 +223,13 @@ def _run_review(contract_text: str, contract_type: str, base_url: str) -> bool:
         # 流提前结束但没有最终报告：不能显示"完成"，否则用户会以为审完了
         progress.empty()
         flow.empty()
-        live.empty()
+        feed.empty()
         st.error("审查流在返回报告前结束，未拿到结果。请检查服务日志后重试。")
         return False
 
     progress.progress(1.0, text="完成")
     flow.empty()
-    live.empty()
+    feed.empty()
     progress.empty()
     return True
 
@@ -272,35 +299,13 @@ def _render_report(report: dict[str, Any]) -> None:
             continue
         st.markdown(T.group_head(label, len(group)), unsafe_allow_html=True)
         for item in group:
-            st.markdown(
-                T.clause_card(
-                    str(item.get("clause_no", "")),
-                    risk=item.get("risk_level"),
-                    status=str(item.get("status", "ok")),
-                    basis=_basis(item),
-                    reason=str(item.get("reasoning") or ""),
-                    advice=str(item.get("suggestion") or ""),
-                    failure=str(item.get("failure_reason") or ""),
-                ),
-                unsafe_allow_html=True,
-            )
+            st.markdown(_card_html(item), unsafe_allow_html=True)
 
     failed = [item for item in clauses if _bucket(item) == "failed"]
     if failed:
         st.markdown(T.group_head("需要人工复核（判定失败）", len(failed)), unsafe_allow_html=True)
         for item in failed:
-            st.markdown(
-                T.clause_card(
-                    str(item.get("clause_no", "")),
-                    risk=item.get("risk_level"),
-                    status="failed",
-                    basis=_basis(item),
-                    reason=str(item.get("reasoning") or ""),
-                    advice=str(item.get("suggestion") or ""),
-                    failure=str(item.get("failure_reason") or ""),
-                ),
-                unsafe_allow_html=True,
-            )
+            st.markdown(_card_html(item), unsafe_allow_html=True)
 
 
 def _render_followup(report: dict[str, Any], base_url: str) -> None:
