@@ -135,7 +135,7 @@ def render() -> None:
         unsafe_allow_html=True,
     )
     example_cols = st.columns(len(EXAMPLES))
-    for column, example in zip(example_cols, EXAMPLES):
+    for column, example in zip(example_cols, EXAMPLES, strict=True):
         with column:
             st.button(
                 example,

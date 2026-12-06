@@ -60,13 +60,13 @@ def _ole_word_text(data: bytes) -> str:
     for _ in range(num_difat):
         if next_difat >= 0xFFFFFFFA:
             break
-        entries = struct.unpack_from("<%dI" % (sector_size // 4), sector(next_difat), 0)
+        entries = struct.unpack_from(f"<{sector_size // 4}I", sector(next_difat), 0)
         fat_sectors.extend(entries[:-1])
         next_difat = entries[-1]
 
     fat: list[int] = []
     for index in fat_sectors[:num_fat]:
-        fat.extend(struct.unpack_from("<%dI" % (sector_size // 4), sector(index), 0))
+        fat.extend(struct.unpack_from(f"<{sector_size // 4}I", sector(index), 0))
 
     def chain(start: int) -> list[int]:
         out: list[int] = []

@@ -1,7 +1,7 @@
 """评测数据集：规模、分布、期望法条存在性、v2 是否覆盖 v1。"""
 
-from collections import Counter
 import json
+from collections import Counter
 from pathlib import Path
 
 V1 = Path("data/eval/eval_v1.jsonl")

@@ -22,6 +22,8 @@ dependencies = [
 dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.24",
+    # lint 也进 dev：测试里有一条门禁调用它，缺了会 skip——而 skip 不算通过
+    "ruff>=0.5",
 ]
 
 [build-system]
@@ -35,3 +37,14 @@ packages = ["src/contract_agent"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+target-version = "py312"
+# data/ 下有语料与临时产物，不该参与 lint
+exclude = ["data", "reports"]
+
+[tool.ruff.lint]
+# 从窄到宽分批接：先要"一定能判对"的规则，风格类只留 import 排序。
+# 未启用的（RUF100 / BLE001 / PLW1510 等）是刻意留白——本项目大量用宽泛 except
+# 做降级，强上会逼出一片 noqa，反而看不见真问题。
+select = ["E4", "E7", "E9", "F", "W", "I", "B", "UP"]

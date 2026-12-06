@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 
 import httpx
+import openai
 import pytest
 from httpx import ASGITransport, AsyncClient
 
@@ -195,7 +196,8 @@ async def test_client_does_not_retry_on_bad_request():
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client:
         client = llm.create_client(settings, http_client=http_client)
-        with pytest.raises(Exception):
+        # 400 由 openai 客户端转成 BadRequestError；盲捕 Exception 会让"抛错类型变了"也照样通过
+        with pytest.raises(openai.BadRequestError):
             await client.chat.completions.create(
                 model=settings.llm_model,
                 messages=[{"role": "user", "content": "你好"}],

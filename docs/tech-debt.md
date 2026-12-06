@@ -1,6 +1,6 @@
 # 技术债台账
 
-> 更新时间：2026-11-21
+> 更新时间：2026-12-06
 > 用途：把「已知但还没做」的事集中在一处。散落在 PLAN、复盘、知识库里的债务最后一定会对不上，这份台账是唯一入口。
 
 **优先级定义**
@@ -25,7 +25,6 @@
 | P1-2 | LLM 侧无总预算 / 熔断 / 降级 | `llm.py` 只有 OpenAI 客户端的 `max_retries` | 单条预算与 `max_steps` 由 W4 spec 5.6 覆盖；**跨请求总预算、熔断、降级链仍缺** | W4 判定节点跑起来后，用真实调用量定阈值 |
 | P1-3 | 成本与用量统计缺失 | 全仓无 token / 费用记录；知识库 12 已注明"成本归因待做" | W4 逐条审查会放大调用量，没有成本数据就无法做取舍 | 复用 API 中转站经验，按 trace_id 记 token 与估算费用 |
 | P1-4 | 无 CI；两个检查脚本依赖 `uv` | 2026-11-21 实测：`check-status.py` 返回测试数 -1、`check-code.py` 报编译/导入失败，根因都是 `uv run` 拿不到缓存锁 | 文档数字漂移只能靠手动查；换台机器可能连检查都跑不起来 | **部分结案（2026-12-06）**：`check-status.py` 已改为 venv 解释器优先，无 `uv` 缓存锁也能跑（外层工作区与项目目录下均实测 exit 0）；同一批还补上了它的覆盖盲区——原先只核对 README 与外层 PLAN.md，`docs/plan.md`、`docs/goal.md` 里的旧用例数因此长期通过门禁；现在也扫仓库内描述现状的文档（带日期的记录仍排除）；匹配规则覆盖「N 个用例 / N 用例 / N 个测试通过 / N 项测试」四种实际写法，并可用 `--self-test` 单独验证规则本身。**再进一步（2026-12-06）**：实现已移入 `scripts/check_status.py` 并配 `tests/test_check_status.py`（15 个测试用例），克隆即可运行，外层 `check-status.py` 只剩 runpy 转发。**两个脚本都清完（2026-12-06）**：`check-code.py` 同样搬进 `scripts/check_code.py` 并配 `tests/test_check_code.py`（8 个测试用例），三处 `uv run` 改为当前解释器优先、缺依赖时换用 `.venv`；搬的过程中修掉两个真缺陷——依赖解析用正则在 `uvicorn[standard]` 的 `]` 处截断导致后续依赖全漏、手写标准库清单漏了 sqlite3/tempfile 每次误报两条警告。**仅剩 GitHub Actions 未接** |
-| P1-5 | 无 lint / 类型检查 | `pyproject.toml` dev 依赖只有 `pytest`、`pytest-asyncio` | 代码量还小可用 review 压住，W4 后会明显变贵 | 接 ruff（+ 可选 mypy）并进 CI |
 | P1-6 | 检索结果无缓存 | `retriever.retrieve` 每次两路全量查询 | W4 逐条审查会成倍放大检索与调用量 | 按条款文本 hash 缓存；缓存键要带索引版本，避免重建索引后命中旧结果 |
 | P1-7 | 知识库 07 / 08 / 14 仍写「W4 引入 LangGraph」 | `reviews/knowledge/07-agent-basics.md` 第 309 行；`08-agent-orchestration.md` 第 216–258 行；`14-interview.md` 第 71 行 | 与已批准的自建编排方案矛盾，复习时会误导 | 保留 LangGraph 机制讲解，把结论改成"评估后不引入"并附 W4 spec 第 4 节四条对照 |
 
@@ -57,6 +56,7 @@
 | `retriever.format_hits` 是死代码 | 已删除 | 2026-11-15 |
 | LLM 无重试机制 | 已修：`llm_max_retries` 默认 3，429 重试、400 不重试 | W1 |
 | 空索引 / 模型不匹配 / 重建索引后句柄失效等 7 项 | 已修 | W2 代码审查，`8f97745` |
+| 无 lint / 类型检查（原 P1-5） | **已接 ruff**：规则集 `E4/E7/E9/F/W/I/B/UP`，配置在 `pyproject.toml`，并有一条 pytest 门禁（`tests/test_lint.py`，缺 ruff 直接失败不跳过）。首轮清掉 32 处告警，其中 **1 处是真 bug**：`scripts/check_status.py` 里混进了一个 JS 变量名 `BT`，只在"统计不到用例数"的兜底分支会 NameError。mypy 仍未接（原条目里的"可选"） | 2026-12-06，`tests/test_lint.py` |
 
 ## 维护约定
 

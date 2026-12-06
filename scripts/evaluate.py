@@ -202,7 +202,7 @@ async def _fill_full_mode(
     top_k: int,
     oracle: bool,
 ) -> None:
-    for question, result in zip(questions, results):
+    for question, result in zip(questions, results, strict=True):
         normal_hits = list(hits_by_id[question.id])[:top_k]
         try:
             answer = await _generate(

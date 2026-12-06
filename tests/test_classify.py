@@ -1,9 +1,16 @@
 """合同类型识别：规则先验、输出解析、降级规则。"""
 
+from dataclasses import FrozenInstanceError
+
 import pytest
 
 from contract_agent import classify as classify_module
-from contract_agent.classify import ClassifyResult, classify, parse_model_output, rule_classify
+from contract_agent.classify import (
+    ClassifyResult,
+    classify,
+    parse_model_output,
+    rule_classify,
+)
 from contract_agent.config import Settings
 
 
@@ -151,5 +158,5 @@ async def test_unknown_force_is_rejected():
 
 def test_result_is_frozen():
     result = ClassifyResult("all", None, None, "x", None, (), True)
-    with pytest.raises(Exception):
+    with pytest.raises(FrozenInstanceError):
         result.contract_type = "internal"

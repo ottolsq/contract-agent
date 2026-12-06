@@ -130,11 +130,11 @@ class Index:
         raw = self.score(tokenize(query), indices)
         # 先按原始分过滤出真正命中的文档，再做归一化：
         # 否则「域内只有一条法条」或「所有命中同分」时会被归成 0 分而整批消失
-        matched = [(i, s) for i, s in zip(indices, raw) if s > 0.0]
+        matched = [(i, s) for i, s in zip(indices, raw, strict=True) if s > 0.0]
         if not matched:
             return []
         normalized = _normalize([s for _, s in matched])
-        ranked = [(self.docs[i], s) for (i, _), s in zip(matched, normalized)]
+        ranked = [(self.docs[i], s) for (i, _), s in zip(matched, normalized, strict=True)]
         ranked.sort(key=lambda pair: (-pair[1], pair[0].law, pair[0].article_no))
         return ranked
 

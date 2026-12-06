@@ -127,8 +127,8 @@ def _card_html(item: dict[str, Any]) -> str:
 def _summary_html(text: str, *, streaming: bool) -> str:
     """整体结论的实时块。末尾的方块表示"还在写"。"""
     head = (
-        f'<div class="grouph"><span class="t">整体结论</span>'
-        f'<span class="r"></span></div>'
+        '<div class="grouph"><span class="t">整体结论</span>'
+        '<span class="r"></span></div>'
     )
     body = T.quote(text + ("▍" if streaming else ""))
     return head + T.card(body)

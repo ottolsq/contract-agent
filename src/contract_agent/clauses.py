@@ -189,7 +189,7 @@ def split_clauses(text: str, *, max_chars: int = MAX_CLAUSE_CHARS) -> SplitResul
     bounds = boundaries[1:] + [tail_limit]
 
     clauses: list[Clause] = []
-    for (raw_no, start), end in zip(spans, bounds):
+    for (raw_no, start), end in zip(spans, bounds, strict=True):
         body = source[start:end].strip()
         if not body:
             continue

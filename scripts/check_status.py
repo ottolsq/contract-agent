@@ -207,7 +207,7 @@ def main() -> int:
         # 不是文档问题。先单独报出来，别用几十条 FAIL 掩盖真正的故障。
         print()
         print("无法统计用例数：pytest --collect-only 没有返回结果。")
-        print("先解决环境（" + BT + "uv sync" + BT + " / pytest 可用），再跑这份核对。")
+        print("先解决环境（`uv sync` / pytest 可用），再跑这份核对。")
         return 2
 
     dirty = count_dirty(run_stdout(["git", "status", "--porcelain"]))

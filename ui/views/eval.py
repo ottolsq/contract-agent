@@ -248,7 +248,7 @@ def _render_questions(report: dict[str, Any]) -> None:
         )
     st.markdown(
         T.card(
-            f'<div class="table-scroll">'
+            '<div class="table-scroll">'
             + T.table(
                 ["题号", "问题", "类型", "命中", "最佳名次", "状态"],
                 table_rows,

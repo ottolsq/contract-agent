@@ -302,6 +302,26 @@ python scripts/evaluate.py --mode retrieval --dataset data/eval/eval_v1.jsonl \
 79 个独立片段而不是 1 个整块——接口层面确实是增量。肉眼能不能看到"打字机"取决于模型速度：这次整段摘要 1.4 秒写完，观感是"很快出现"；链路慢时才会明显逐字。
 
 测试：`test_review.py` 断言 `summary_delta` 拼起来等于报告结论、且在报告之前；LLM 失败时最后一片是兜底文本并带 `fallback` 标记；`test_review_api.py` 断言 SSE 逐片透传且报告排在其后；`test_ui_app.py` 断言未写完时带 ▍、收完后去掉。
+**接入 lint（2026-12-06，原 P1-5）**
+
+| 项 | 内容 |
+|---|---|
+| 工具 | ruff 0.17.6，进 dev 依赖组（`pyproject.toml`），`uv.lock` 已重解析 |
+| 规则集 | `E4/E7/E9/F/W/I/B/UP`，配置在 `[tool.ruff.lint]` |
+| 为什么不全开 | 本项目大量用宽泛 `except` 做降级，打开 `BLE001` 会逼出成片 `noqa`，反而看不见真问题；`RUF100`、`PLW1510` 同理 |
+| 门禁 | `tests/test_lint.py`：`python -m ruff check .` 必须退出 0；**缺 ruff 直接失败而不是 skip**——跳过等于没检查 |
+
+首轮 32 处告警，分类处理：
+
+| 类别 | 数量 | 处理 |
+|---|---|---|
+| `F821` 未定义名 | 2 | **真 bug**：`scripts/check_status.py` 里混进了一个 JS 变量名 `BT`，只在"统计不到用例数"的兜底分支会 `NameError` |
+| `F401/F541/I001` 未用导入、空 f-string、导入顺序 | 17 | 自动修（`--fix`），修完全量 431 用例仍绿 |
+| `B905` `zip` 缺 `strict` | 10 | 逐一确认"两边同长"，改为 `strict=True`：长度不一致时宁可抛错，也不要静默截断 |
+| `B017` 断言盲异常 | 2 | 收窄到 `FrozenInstanceError` / `openai.BadRequestError`——盲捕会让"抛错类型变了"照样通过 |
+| `UP031` 百分号格式、`B007` 未用循环变量 | 3 | 手工改 |
+
+验证：`ruff check .` 退出 0；全量 432 用例通过；`uv lock` 后 `uv.lock` 只多 ruff 一项。
 ### 已知缺陷
 
 | 缺陷 | 影响 | 状态 |

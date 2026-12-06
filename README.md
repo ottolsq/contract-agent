@@ -431,7 +431,7 @@ uv run python scripts/build_index.py --rebuild
 uv run pytest
 ```
 
-431 个用例，分三十三类：
+432 个用例，分三十四类：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性——v1 冻结为 30 条；v2 为 100 条且**完整包含 v1 未漂移**、`source` 标注 30/70、领域分布、期望法条存在性
@@ -463,6 +463,7 @@ uv run pytest
 - `tests/test_ui_lab.py`：检索实验室——控件齐全、空问题拦截、接口错误提示、双路信号渲染（缺一路显示「—」）
 - `tests/test_ui_views.py`：视图结构性测试——**每个页面模块都能导入且 `render` 可调用**（AppTest 遇到语法错误会安静渲染空页面，这里兜住）
 - `tests/test_eval_runner.py`：在线评测封装——命令拼接、**检索口径随报告透传**、逐题进度回调、退出码透传与日志、半行容错、超时终止
+- `tests/test_lint.py`：lint 门禁——`ruff check .` 必须零告警；缺 ruff 直接失败而不是跳过（跳过等于没检查）
 - `tests/test_check_code.py`：代码契约核对——**依赖解析不被 uvicorn[standard] 的 `]` 截断**、标准库识别（曾漏 sqlite3/tempfile 报假警告）、配置键与环境变量、README 声明的路由是否真的注册、端到端跑通
 - `tests/test_check_status.py`：文档数字门禁——**四种真实写法的用例数识别**（包括没有「个」字的「N 用例全绿」，那是一种曾长期漏检的写法）、不一致文件按行号报告、语料缺失时跳过、`--self-test` 自身为绿
 - `tests/test_evaluate_overrides.py`：评测口径覆盖——`--retrieval-mode` / `--hybrid-bm25-weight` 真的作用到检索且写进报告 config、不传时用环境默认、非法模式被 argparse 拒绝

@@ -15,7 +15,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
 import os
@@ -25,14 +24,12 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-from . import classify as classify_module
-from . import judge as judge_module
 from .classify import ClassifyResult, classify
 from .clauses import Clause, split_clauses
 from .config import Settings, get_settings
 from .judge import RULES_VERSION, JudgeResult, judge_clause
+from .llm import stream_chat
 from .prompts import build_summary_messages
-from .llm import complete, stream_chat
 
 DEFAULT_RUN_DIR = Path("data/runs")
 MAX_CONTRACTS_CHARS = 50_000
@@ -131,7 +128,7 @@ def _same_split(stored: list[dict[str, Any]], current: list[Clause]) -> bool:
         return False
     return all(
         item.get("clause_no") == clause.clause_no and item.get("text") == clause.text
-        for item, clause in zip(stored, current)
+        for item, clause in zip(stored, current, strict=True)
     )
 
 

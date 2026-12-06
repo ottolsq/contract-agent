@@ -145,7 +145,7 @@ def _fuse_candidates(
         payload[key] = doc
         lexical_part[key] = score
 
-    for hit, norm in zip(dense, _min_max([h.similarity for h in dense])):
+    for hit, norm in zip(dense, _min_max([h.similarity for h in dense]), strict=True):
         key = (hit.law, hit.article_no)
         fused[key] = fused.get(key, 0.0) + (1.0 - weight) * norm
         payload.setdefault(key, hit)
@@ -194,7 +194,7 @@ def _fuse_traced(
     hits = _fused_hits(candidates, fused)
     return [
         TracedHit(hit=hit, dense=item.dense, lexical=item.lexical)
-        for hit, item in zip(hits, candidates)
+        for hit, item in zip(hits, candidates, strict=True)
     ]
 
 

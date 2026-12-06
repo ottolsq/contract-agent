@@ -8,7 +8,7 @@ from contract_agent import review as review_module
 from contract_agent.classify import ClassifyResult
 from contract_agent.config import Settings
 from contract_agent.judge import Basis, JudgeResult
-from contract_agent.review import ReviewEvent, review, review_events
+from contract_agent.review import review, review_events
 
 CONTRACT = (
     "第一条 甲方应于收到发票后三十日内付款。\n"
@@ -354,7 +354,7 @@ async def test_resume_after_type_change_and_interrupt_has_no_mixed_results(store
 async def test_old_cache_without_rules_version_is_rejudged(store, stubs):
     """升级判定规则后，旧缓存不能绕过新校验。"""
     await _collect(store)
-    for name, payload in store.files.items():
+    for payload in store.files.values():
         payload.pop("rules_version", None)
 
     stubs["judge"] = 0
@@ -437,7 +437,7 @@ async def test_clause_event_carries_the_body_for_streaming(store, stubs):
     report = events[-1].payload["report"]
 
     assert len(clause_events) == 3
-    for payload, clause in zip(clause_events, report["clauses"]):
+    for payload, clause in zip(clause_events, report["clauses"], strict=True):
         assert payload["clause_no"] == clause["clause_no"]
         assert payload["reasoning"] == clause["reasoning"]
         assert payload["suggestion"] == clause["suggestion"]

@@ -266,7 +266,7 @@ def search(
     metadatas = result.get("metadatas") or [[]]
     documents = result.get("documents") or [[]]
     distances = result.get("distances") or [[]]
-    for metadata, text, distance in zip(metadatas[0], documents[0], distances[0]):
+    for metadata, text, distance in zip(metadatas[0], documents[0], distances[0], strict=True):
         hits.append(
             Hit(
                 law=metadata["law"],
