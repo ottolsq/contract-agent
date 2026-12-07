@@ -1,0 +1,1597 @@
+{
+  "config": {
+    "runs": "data/runs",
+    "limit": 0
+  },
+  "summary": {
+    "clauses": 69,
+    "judged": 69,
+    "unparsed": 0,
+    "yes": 26,
+    "partial": 42,
+    "no": 1,
+    "support_rate": 0.3768,
+    "weak_rate": 0.6232
+  },
+  "results": [
+    {
+      "key": "c446f5de3ecf",
+      "clause_no": "第二十一条",
+      "risk_level": "medium",
+      "text": "第二十一条 双方确定，买方有权利用卖方按照本合同约定提供的研究开发成果，进行后续改进。由此产生的具有实质性或创造性技术进步特征的新的技术成果及其权属，由 （买、",
+      "basis_count": 1,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定约定不明时无权分享"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "88fda1328e8e",
+      "clause_no": "第十八条",
+      "risk_level": "high",
+      "text": "第十八条 卖方利用研究开发经费所购置与研究开发工作有关的设备、器材、资料等财产，归 （买、卖、双）方所有。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定约定不明可补充确定"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定委托人付款义务"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定研发人使用经费义务"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "9a09363532c7",
+      "clause_no": "第二条",
+      "risk_level": "medium",
+      "text": "第二条 卖方应在本合同生效后 日内向买方提交研究开发计划。研究开发计划应包括以下主要内容：\n1. ；\n2. ； 3. ；4. 。",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "仅规定按约制定实施，未及提交期限后果"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定约定不明可补充或按交易习惯"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "830241296f1c",
+      "clause_no": "第二十九条",
+      "risk_level": "low",
+      "text": "第二十九条 本合同经双方签字盖章后生效。",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "第490条明确签名盖章成立规则"
+        },
+        {
+          "supports": "yes",
+          "reason": "第502条允许当事人另行约定生效"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "479ce6cc8cbc",
+      "clause_no": "第十四条",
+      "risk_level": "medium",
+      "text": "第十四条 卖方应当保证其交付给买方的研究开发成果不侵犯任何第三人的合法权益。如发生第三人指控买方实施的技术侵权，卖方应当 。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "针对技术转让许可，不涵盖技术开发"
+        },
+        {
+          "supports": "yes",
+          "reason": "约定不明可补充或按交易习惯确定"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅一般违约责任，未涉空白后果"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "e0a46d2ad17b",
+      "clause_no": "第六条",
+      "risk_level": "medium",
+      "text": "第六条 本合同的研究开发经费由卖方以\n的方式使用。买方有权以\n的方式检查卖方进行研究开发工作和使用研究开发经费的情况，但不得妨碍卖方的正常工作。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定约定不明可补充或按习惯确定"
+        },
+        {
+          "supports": "yes",
+          "reason": "明定研究开发人须按约合理使用经费"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅涉委托人付款义务，与使用方式、检查权关联弱"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "cf374e835d8c",
+      "clause_no": "第一条",
+      "risk_level": "high",
+      "text": "第一条 本合同研究开发项目的要求如下：\n1．技术目标：\n。\n2．技术内容：\n。\n3．技术方法和路线：\n4．应达到的技术指标和参数：\n。",
+      "basis_count": 5,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接列举标的范围及验收标准"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅定书面形式，未涉确定性"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅设开发方义务，无留空后果"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接支撑约定不明补充规则"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接支撑质量要求推定规则"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "e9446f74f7ed",
+      "clause_no": "第十条",
+      "risk_level": "medium",
+      "text": "第十条 在本合同履行中，因作为研究开发标的的技术已经由他人公开（包括以专利权方式公开），一方应在 日内通知另一方解除合同。逾期未通知并致使另一方产生损失的，另一",
+      "basis_count": 1,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "仅规定解除权，未涉通知期限及赔偿"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "212b8bdaef83",
+      "clause_no": "第七条",
+      "risk_level": "medium",
+      "text": "第七条 本合同的变更必须由双方协商一致，并以书面形式确定。但有下列情形之一的，一方可以向另一方提出变更合同权利与义务的请求，另一方应当在 日内予以答复；逾期未予",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "仅确认约定可生默示效力，未涉显失公平"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接支持不明确推定未变更"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定协商变更，未涉空白与默示风险"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "590ea18f3018",
+      "clause_no": "第十三条",
+      "risk_level": "high",
+      "text": "第十三条 双方确定，按以下标准及方法对卖方完成的研究开发成果进行验收：\n。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "列明验收标准属技术合同内容"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定约定不明可补充"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定质量不明填补规则"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "26c64e77be41",
+      "clause_no": "第十六条",
+      "risk_level": "low",
+      "text": "第十六条 卖方不得在向买方交付研究开发成果之前，自行将研究开发成果转让给第三人。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定交付前禁止转让及未约定后果"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅一般违约责任，未及举证难与约定缺失"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定其他损失赔偿，支撑有限"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "7403f212702f",
+      "clause_no": "第四条",
+      "risk_level": "medium",
+      "text": "第四条 买方应向卖方提供的技术资料及协作事项如下：\n1．技术资料清单：\n。\n2．提供时间和方式：\n。\n3．其他协作事项：\n。\n本合同履行完毕后，上述技术资料按以",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定保密条款及技术文档可作合同组成部分"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定委托人提供资料、完成协作的义务"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定约定不明可补充或依交易习惯确定"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "f0593bcc0290",
+      "clause_no": "第三条",
+      "risk_level": "high",
+      "text": "第三条 卖方应按下列进度完成研究开发工作：\n1. ；\n2. ；\n3. ；\n4. 。",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定按约定及按期完成义务"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定补充规则，未直接支撑高风险"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "5e4249e0f9c4",
+      "clause_no": "第二十八条",
+      "risk_level": "low",
+      "text": "第二十八条 本合同一式 份，具有同等法律效力。",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "仅规定成立时点，未涉份数及效力"
+        },
+        {
+          "supports": "yes",
+          "reason": "明确约定不明可协议补充"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "00c018a2a238",
+      "clause_no": "第九条",
+      "risk_level": "medium",
+      "text": "第九条 在本合同履行中，因出现在现有技术水平和条件下难以克服的技术困难，导致研究开发失败或部分失败，并造成一方或双方损失的，双方按如下约定承担风险损失：\n。\n双",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定风险分担及通知责任"
+        },
+        {
+          "supports": "yes",
+          "reason": "支撑约定不明时的补充解释"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "645d8d931263",
+      "clause_no": "第五条",
+      "risk_level": "high",
+      "text": "第五条 买方应按以下方式支付研究开发经费和报酬：\n1．研究开发经费和报酬总额为 。\n其中：（1） ；\n（2） ；\n（3） ；\n（4） 。\n2．研究开发经费由买方",
+      "basis_count": 5,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "一般条款含价款期限，支撑空白风险"
+        },
+        {
+          "supports": "yes",
+          "reason": "按约支付，无约定难主张"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定可约定查阅，非强制"
+        },
+        {
+          "supports": "partial",
+          "reason": "可补充约定，非直接支撑高风险"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅补价格，难补分期节点"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "1eddbf11aa78",
+      "clause_no": "第十一条",
+      "risk_level": "high",
+      "text": "第十一条 双方确定因履行本合同应遵守的保密义务如下：\n买方：\n1．保密内容（包括技术信息和经营信息）:\n。\n2．涉密人员范围:\n。\n3．保密期限：\n。\n4．泄密",
+      "basis_count": 5,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "明确以违反保密义务为侵权要件"
+        },
+        {
+          "supports": "yes",
+          "reason": "权利人须证明已采取保密措施"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅限订立阶段，法定责任部分弥补"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅泛列一般条款，未涉保密"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅涉违约救济，未含保密责任"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "5ab87364cb0f",
+      "clause_no": "第十五条",
+      "risk_level": "high",
+      "text": "第十五条 双方确定，因履行本合同所产生的研究开发成果及其相关知识产权权利归属，按下列第 种方式处理：\n1． （买、卖、双）方享有申请专利的权利。\n专利权取得后的",
+      "basis_count": 4,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定委托开发专利申请权归研发人"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定合作开发专利申请权共有"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定技术秘密无约定时均可使用转让"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定一般包括，非强制应载明"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "908dd45158f7",
+      "clause_no": "第一条",
+      "risk_level": "high",
+      "text": "合同编号：\n技术开发（委托）合同\n项目名称：\n委 托 人：\n（买 方）\n研究开发人：\n（卖 方）\n签订时间：\n签订地点：\n有效期限：\n中华人民共和国工业和信息化",
+      "basis_count": 5,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定技术合同应包括的内容"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定约定不明的补充规则"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定质量不明的履行标准"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定开发人义务，未及后果"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定委托人付款等义务"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "daa5a6a58845",
+      "clause_no": "第十二条",
+      "risk_level": "high",
+      "text": "第十二条 卖方应当按以下方式向买方交付研究开发成果：\n1．研究开发成果交付的形式及数量：\n。\n2．研究开发成果交付的时间及地点：\n。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定按期交付成果义务"
+        },
+        {
+          "supports": "yes",
+          "reason": "约定了不明确可补充确定"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅补质量价款，难补交付形态"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "bc24b74cded6",
+      "clause_no": "第二十五条",
+      "risk_level": "medium",
+      "text": "第二十五条 双方确定：本合同及相关附件中所涉及的有关名词和技术术语，其定义和解释如下：\n1．\n2．\n3．\n4．\n5．",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "仅证明属常见条款，未涉空白风险"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定解释规则，未及空白填充风险"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "818e120ee7a6",
+      "clause_no": "第二十四条",
+      "risk_level": "high",
+      "text": "第二十四条 双方因履行本合同而发生的争议，应协商、调解解决。协商、调解不成的，确定按以下第 种方式处理：\n1．提交 仲裁委员会仲裁；\n2．依法向人民法院起诉。",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "仅规定约定不明可补充，未涉仲裁"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅要求书面仲裁协议，未涉机构空白"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "7eee71b87f65",
+      "clause_no": "第十七条",
+      "risk_level": "none",
+      "text": "第十七条 卖方完成本合同项目的研究开发人员享有在有关技术成果文件上写明技术成果完成者的权利和取得有关荣誉证书、奖励的权利。",
+      "basis_count": 1,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "条文直接规定署名及奖励权利"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "c34190eb653b",
+      "clause_no": "第二十二条",
+      "risk_level": "medium",
+      "text": "第二十二条 双方确定，在本合同有效期内，买方指定\n为买方项目联系人，卖方指定 为卖方项目联系人。项目联系人承担以下责任：\n1．\n2．\n3．\n一方变更项目联系人的",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "仅列一般条款，未涉联系人及后果"
+        },
+        {
+          "supports": "yes",
+          "reason": "明确约定不明可补充或按习惯确定"
+        },
+        {
+          "supports": "yes",
+          "reason": "明确变更不明推定为未变更"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "022cdcb62456",
+      "clause_no": "第二十六条",
+      "risk_level": "medium",
+      "text": "第二十六条 与履行本合同有关的下列技术文件，经双方确认后， 为本合同的组成部分：\n1．技术背景资料： ；\n2．可行性论证报告： ；\n3．技术评价报告： ；\n4．",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定技术文档可约定为合同组成部分"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅涉约定不明补充，未涵盖附件范围"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "de4e63b1f59d",
+      "clause_no": "第八条",
+      "risk_level": "medium",
+      "text": "第八条 未经买方同意，卖方不得将本合同项目部分或全部研究开发工作转让第三人承担。但有下列情况之一的，卖方可以不经买方同意，将本合同项目部分或全部研究开发工作转让",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "债务转移须经债权人同意，支持原则"
+        },
+        {
+          "supports": "yes",
+          "reason": "权利义务一并转让须对方同意"
+        },
+        {
+          "supports": "yes",
+          "reason": "交付前禁转成果，佐证条款漏洞"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "8ed45017fa23",
+      "clause_no": "第二十三条",
+      "risk_level": "medium",
+      "text": "第二十三条 双方确定，出现下列情形，致使本合同的履行成为不必要或不可能的，一方可以通知另一方解除本合同；\n1．因发生不可抗力或技术风险；\n2．\n3．",
+      "basis_count": 4,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "规定风险分担及通知减损义务"
+        },
+        {
+          "supports": "yes",
+          "reason": "法定解除限于不可抗力致目的不能"
+        },
+        {
+          "supports": "no",
+          "reason": "仅规定可约定解除，不支撑风险"
+        },
+        {
+          "supports": "yes",
+          "reason": "技术公开致履行无意义才可解除"
+        }
+      ],
+      "overall": "no",
+      "error": ""
+    },
+    {
+      "key": "897be9d1cd55",
+      "clause_no": "第十九条",
+      "risk_level": "medium",
+      "text": "第十九条 双方确定，卖方应在向买方交付研究开发成果后，根据买方的请求，为买方指定的人员提供技术指导和培训，或提供与使用该研究开发成果相关的技术服务。\n1．技术服",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "仅规定法定指导义务，未涉约定不明后果"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅适用技术服务且限正常费用，条件性"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "d476b16452bb",
+      "clause_no": "第二十条",
+      "risk_level": "high",
+      "text": "第二十条 双方确定：任何一方违反本合同约定，造成研究开发工作停滞、延误或失败的，按以下约定承担违约责任：\n1． 方违反本合同第 条约定，应当\n（支付违约金或损失",
+      "basis_count": 5,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定违约金约定及过高调减"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定损失赔偿范围含可得利益"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅解决约定不明补充，未涉违约责任"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定合作开发违约责任原则"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定委托开发违约责任原则"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "5ffcb61a9f01",
+      "clause_no": "第二十七条",
+      "risk_level": "medium",
+      "text": "第二十七条 双方约定本合同其他相关事项为：\n。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "仅一般性列举合同内容，未涉空白后果"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定约定不明可补充或按习惯确定"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定变更约定不明推定未变更"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "a3d3eb803e08",
+      "clause_no": "第一条",
+      "risk_level": "medium",
+      "text": "第一条 甲方应于收到发票后三十日内付款，逾期按日万分之五计息。",
+      "basis_count": 1,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "本条直接规定过高违约金可酌减"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "a7b376e57984",
+      "clause_no": "第二条",
+      "risk_level": "medium",
+      "text": "第二条 乙方应于合同生效后三十日内交付成果。",
+      "basis_count": 4,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定按期交付成果义务"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定约定不明可补充确定"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定按国标行标通常标准"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定违约担责方式"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "caa3a3d67273",
+      "clause_no": "第二条",
+      "risk_level": "high",
+      "text": "第二条 甲方有权在任何时候无理由解除本合同且无需承担任何责任。",
+      "basis_count": 4,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定不合理免责格式条款无效"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定故意重大过失免责条款无效"
+        },
+        {
+          "supports": "yes",
+          "reason": "确立违约赔偿责任不免除"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅许可约定解除事由，未涉责任"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "22095ac787e1",
+      "clause_no": "第一条",
+      "risk_level": "high",
+      "text": "第一条 乙方应在收到甲方通知后十四日内完成交付，逾期每日按合同总额百分之三计违约金。",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定过高违约金可请求调减"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅限定损失赔偿范围，未涉违约金调减"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "f7929ea8ad29",
+      "clause_no": "第二条",
+      "risk_level": "high",
+      "text": "第二条 乙方工作岗位是 ，岗位职责为 。乙方的工作地点为 。\n乙方应爱岗敬业、诚实守信，保守甲方商业秘密，遵守甲方依法制定的劳动规章制度，认真履行岗位职责，按时",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定必备条款缺失"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅告知义务不支撑后果"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "496a2b0d11f5",
+      "clause_no": "第一条",
+      "risk_level": "medium",
+      "text": "第一条 甲乙双方自用工之日起建立劳动关系，双方约定按下列第 种方式确定劳动合同期限：\n1.固定期限：自 年 月 日起至 年 月 日止，其中，试用期从用工之日起至",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定试用期上限及禁止情形"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定违法约定试用期赔偿"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "79d9843813c3",
+      "clause_no": "第三条",
+      "risk_level": "medium",
+      "text": "第三条 甲方逾期付款的，按日万分之五支付违约金。",
+      "basis_count": 1,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定过高违约金可请求减少"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "75ed80d50bb0",
+      "clause_no": "第一条",
+      "risk_level": "high",
+      "text": "第一条 本合同试用期为九个月，试用期工资为转正工资的百分之六十。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "规定试用期法定上限，九个月违法"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定试用期工资不得低于八成"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定违法约定试用期赔偿后果"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "cbe7920ff44f",
+      "clause_no": "第二条",
+      "risk_level": "high",
+      "text": "第二条 乙方离职后三年内不得从事同类业务，公司无需支付补偿。",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "支持二年上限，人员范围依据不足"
+        },
+        {
+          "supports": "partial",
+          "reason": "支持补偿义务，未及无补偿后果"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "2d8554344d37",
+      "clause_no": "第八条",
+      "risk_level": "high",
+      "text": "第八条 甲方应合理调整乙方的工资待遇。乙方从甲方获得的工资依法承担的个人所得税由甲方从其工资中代扣代缴。\n\n五、社会保险和福利待遇",
+      "basis_count": 7,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "变更须协商一致并书面"
+        },
+        {
+          "supports": "yes",
+          "reason": "列明报酬社保为必备条款"
+        },
+        {
+          "supports": "yes",
+          "reason": "缺必备条款须责令改正赔偿"
+        },
+        {
+          "supports": "yes",
+          "reason": "约定不明可重新协商同工同酬"
+        },
+        {
+          "supports": "yes",
+          "reason": "代扣个税属合法代扣"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定社保登记义务"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定足额缴费及按月告知"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "c7eec6420724",
+      "clause_no": "第十八条",
+      "risk_level": "low",
+      "text": "第十八条 甲方应当在解除或终止本合同时，为乙方出具解除或者终止劳动合同的证明，并在十五日内为乙方办理档案和社会保险关系转移手续。\n\n八、双方约定事项",
+      "basis_count": 4,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定出具证明及转移手续"
+        },
+        {
+          "supports": "yes",
+          "reason": "明确证明应载明事项"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定十五日内告知失业名单"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅针对未出具证明，非内容缺失"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "93668f12e4a3",
+      "clause_no": "第十五条",
+      "risk_level": "low",
+      "text": "第十五条 甲乙双方应当依法变更劳动合同，并采取书面形式。",
+      "basis_count": 1,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "第35条直接规定协商一致、书面变更及各执一份"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "dbd33531be19",
+      "clause_no": "第二十五条",
+      "risk_level": "low",
+      "text": "第二十五条 本合同双方各执一份，自双方签字（盖章）之日起生效，双方应严格遵照执行。",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定各执一份及签字或盖章生效"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定未交付文本的改正与赔偿责任"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "bdb004214c53",
+      "clause_no": "第一条",
+      "risk_level": "medium",
+      "text": "劳 动 合 同\n\n（通 用）\n\n甲方（用人单位）：\n乙方（劳 动 者）：\n签 订 日 期： 年 月 日\n\n注 意 事 项\n\n一、本合同文本供用人单位与建立劳动关",
+      "basis_count": 4,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定试用期上限及一次原则"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定违法约定试用期的赔偿"
+        },
+        {
+          "supports": "yes",
+          "reason": "列明必备条款，涵盖缺失项"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定缺失必备条款的改正赔偿"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "bcce7f892299",
+      "clause_no": "第十四条",
+      "risk_level": "none",
+      "text": "第十四条 乙方应当严格遵守安全操作规程，不违章作业。乙方对甲方管理人员违章指挥、强令冒险作业，有权拒绝执行。\n\n七、劳动合同的变更、解除、终止",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定遵章义务与拒绝权，与条款一致"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定拒绝不视为违约，条款未体现"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "081ed554f1ce",
+      "clause_no": "第二十四条",
+      "risk_level": "low",
+      "text": "第二十四条 双方确认：均已详细阅读并理解本合同内容，清楚各自的权利、义务。本合同未尽事宜，按照有关法律法规和政策规定执行。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "第18条明确补充适用顺序"
+        },
+        {
+          "supports": "yes",
+          "reason": "第35条要求协商一致并书面"
+        },
+        {
+          "supports": "yes",
+          "reason": "第17条要求变更协商一致"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "336095ce510a",
+      "clause_no": "第十九条",
+      "risk_level": "low",
+      "text": "第十九条 乙方工作涉及甲方商业秘密和与知识产权相关的保密事项的，甲方可以与乙方依法协商约定保守商业秘密或竞业限制的事项，并签订保守商业秘密协议或竞业限制协议。",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "第23条直接规定保密、竞业限制及补偿义务"
+        },
+        {
+          "supports": "yes",
+          "reason": "第24条直接规定人员范围及二年期限"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "91d4e6d69162",
+      "clause_no": "第五条",
+      "risk_level": "low",
+      "text": "第五条 乙方依法享有法定节假日、带薪年休假、婚丧假、产假等假期。\n\n四、劳动报酬",
+      "basis_count": 6,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "规定法定节假日安排休假"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定带薪年休假制度"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定假日及婚丧假工资"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定年休假权利及工资"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定年休假天数标准"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定未休年休假补偿"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "50ee5e7560db",
+      "clause_no": "第十二条",
+      "risk_level": "low",
+      "text": "第十二条 甲方应对乙方进行工作岗位所必需的培训。乙方应主动学习，积极参加甲方组织的培训，提高职业技能。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定单位职业培训义务"
+        },
+        {
+          "supports": "yes",
+          "reason": "明确专项培训服务期及违约金前提"
+        },
+        {
+          "supports": "yes",
+          "reason": "限定劳动者违约金约定情形"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "ed80edff7e60",
+      "clause_no": "第七条",
+      "risk_level": "high",
+      "text": "第七条 乙方在试用期期间的工资计发标准为 或 元。",
+      "basis_count": 4,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定报酬为必备条款"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定试用期工资下限"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定缺必备条款后果"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅重申试用期工资下限"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "1ac3ad3e2404",
+      "clause_no": "第十七条",
+      "risk_level": "low",
+      "text": "第十七条 甲乙双方解除终止本合同的，乙方应当配合甲方办理工作交接手续。甲方依法应向乙方支付经济补偿的，在办结工作交接时支付。",
+      "basis_count": 1,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "条文支持法定规则，未含欠付后果"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "9ee7a5c30101",
+      "clause_no": "第九条",
+      "risk_level": "low",
+      "text": "第九条 甲乙双方依法参加社会保险，甲方为乙方办理有关社会保险手续，并承担相应社会保险义务，乙方应当缴纳的社会保险费由甲方从乙方的工资中代扣代缴。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定代扣代缴及按月告知义务"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅要求合同具备社保条款，未涉具体履行"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定用人单位办理社保登记义务"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "f9f0d5ac5023",
+      "clause_no": "第四条",
+      "risk_level": "medium",
+      "text": "第四条 甲方安排乙方加班的，应依法安排补休或支付加班工资。",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "明确区分三种加班工资标准"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定休息日加班补休情形"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "3ece80c2dca5",
+      "clause_no": "第二十条",
+      "risk_level": "low",
+      "text": "第二十条 甲方出资对乙方进行专业技术培训，要求与乙方约定服务期的，应当征得乙方同意，并签订协议，明确双方权利义务。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定服务期及违约金上限分摊"
+        },
+        {
+          "supports": "yes",
+          "reason": "明确培训费用范围"
+        },
+        {
+          "supports": "yes",
+          "reason": "明确第38条解除不付违约金"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "5706d1fc6e49",
+      "clause_no": "第十条",
+      "risk_level": "medium",
+      "text": "第十条 甲方依法执行国家有关福利待遇的规定。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "仅规定必备条款，未涉约定不明后果"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定劳动者福利权利，未涉后果"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定改善集体福利，未涉调整程序"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "ae2f4ab4f451",
+      "clause_no": "第十三条",
+      "risk_level": "none",
+      "text": "第十三条 甲方应当严格执行劳动安全卫生相关法律法规规定，落实国家关于女职工、未成年工的特殊保护规定，建立健全劳动安全卫生制度，对乙方进行劳动安全卫生教育和操作规",
+      "basis_count": 6,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定安全卫生制度教育义务"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定防护用品和健康检查"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定未成年工检查，条款未写入"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定招用时告知职业危害"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定解除限制，属履行后果"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定女职工保护培训义务"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "1d2b8bc596ed",
+      "clause_no": "第二十二条",
+      "risk_level": "low",
+      "text": "第二十二条 甲乙双方因本合同发生劳动争议时，可以按照法律法规的规定，进行协商、申请调解或仲裁。对仲裁裁决不服的，可以依法向有管辖权的人民法院提起诉讼。\n\n十、其",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "明确调解、仲裁前置及不服裁决起诉"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定十五日起诉期限，支持结论"
+        },
+        {
+          "supports": "yes",
+          "reason": "重述法定争议解决途径，风险低"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "ca269b0d41ab",
+      "clause_no": "第六条",
+      "risk_level": "high",
+      "text": "第六条 甲方采用以下第 种方式向乙方以货币形式支付工资，于每月 日前足额支付：\n1.月工资 元。\n2.计件工资。计件单价为 ，甲方应合理制定劳动定额，保证乙方在",
+      "basis_count": 6,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "劳动报酬属必备条款"
+        },
+        {
+          "supports": "yes",
+          "reason": "约定不明可重新协商"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定按月支付，未及日期"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定及时足额，未及日期"
+        },
+        {
+          "supports": "yes",
+          "reason": "计件应合理定额和单价"
+        },
+        {
+          "supports": "yes",
+          "reason": "不得低于最低工资"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "bf37ddc6ad1c",
+      "clause_no": "第十六条",
+      "risk_level": "low",
+      "text": "第十六条 甲乙双方解除或终止本合同，应当按照法律法规规定执行。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定解除终止具体义务"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定未出具证明赔偿"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定证明应载明事项"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "29414cf33c39",
+      "clause_no": "第二十一条",
+      "risk_level": "medium",
+      "text": "第二十一条 双方约定的其它事项： 。\n\n九、劳动争议处理",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "确认其他事项属可约定的任意条款"
+        },
+        {
+          "supports": "yes",
+          "reason": "明确约定不明时的补充解释路径"
+        },
+        {
+          "supports": "partial",
+          "reason": "针对必备条款，非本条空白情形的后果"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "34f7bc6b00dc",
+      "clause_no": "第二十三条",
+      "risk_level": "low",
+      "text": "第二十三条 本合同中记载的乙方联系电话、通讯地址为劳动合同期内通知相关事项和送达书面文书的联系方式、送达地址。如发生变化，乙方应当及时告知甲方。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "仅原则性全面履行，未涉送达后果"
+        },
+        {
+          "supports": "yes",
+          "reason": "允许协商约定其他内容，支持不冲突"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定人力资源管理合法性基础"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "6ff2be280940",
+      "clause_no": "第十一条",
+      "risk_level": "low",
+      "text": "第十一条 乙方因工负伤或患职业病的待遇按国家有关规定执行。乙方患病或非因工负伤的，有关待遇按国家有关规定和甲方依法制定的有关规章制度执行。\n\n六、职业培训和劳动",
+      "basis_count": 6,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定工伤认定后享受待遇"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定工伤医疗待遇"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定停工留薪期待遇"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定民主程序，未及公示后果"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅行政责任，不足支撑不能作为依据"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅解除保护，未涉医疗期计算"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "6e96d1d68f07",
+      "clause_no": "第三条",
+      "risk_level": "medium",
+      "text": "第三条 根据乙方工作岗位的特点，甲方安排乙方执行以下第 种工时制度：\n1.标准工时工作制。每日工作时间不超过8小时，每周工作时间不超过40小时。由于生产经营需要",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定特殊工时须经审批"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定加班时长上限"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "6ae97466c26f",
+      "clause_no": "第一条",
+      "risk_level": "high",
+      "text": "第一条 本合同试用期为九个月。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "规定试用期分档上限，九个月超限"
+        },
+        {
+          "supports": "yes",
+          "reason": "明确试用期最长六个月"
+        },
+        {
+          "supports": "yes",
+          "reason": "规定违法约定试用期的后果"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "e4cdc96d707c",
+      "clause_no": "第三条",
+      "risk_level": "medium",
+      "text": "第三条 甲方应于收到发票后三十日内付款，逾期按日万分之五计息。",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定过高违约金可酌减"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接禁止不合理付款条件"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "afc326752635",
+      "clause_no": "第二条",
+      "risk_level": "high",
+      "text": "第二条 员工离职后三年内不得从事同类业务，公司按月支付补偿。",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定竞业限制不得超过二年"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅规定按月补偿，未涉约定不明后果"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "2524252d3f60",
+      "clause_no": "第二条",
+      "risk_level": "medium",
+      "text": "第二条 乙方离职后两年内不得从事同类业务，公司按月支付补偿。",
+      "basis_count": 2,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "仅规定按月补偿义务，未定数额标准"
+        },
+        {
+          "supports": "yes",
+          "reason": "明确人员范围、地域范围及二年上限"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    },
+    {
+      "key": "fc51b6c0cfaf",
+      "clause_no": "第一条",
+      "risk_level": "medium",
+      "text": "第一条 本合同试用期为三个月，试用期工资为转正工资的百分之八十。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "yes",
+          "reason": "直接规定试用期上限与合同期限挂钩"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定试用期工资下限双重标准"
+        },
+        {
+          "supports": "yes",
+          "reason": "直接规定违法约定试用期赔偿金"
+        }
+      ],
+      "overall": "yes",
+      "error": ""
+    },
+    {
+      "key": "fce8d4790b6f",
+      "clause_no": "第三条",
+      "risk_level": "high",
+      "text": "第三条 甲方可随时解除本合同且无需说明理由。",
+      "basis_count": 3,
+      "verdicts": [
+        {
+          "supports": "partial",
+          "reason": "仅列过失性解除情形，未涵盖全部"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅限试用期要求说明理由"
+        },
+        {
+          "supports": "partial",
+          "reason": "仅设工会通知程序，非实体条件"
+        }
+      ],
+      "overall": "partial",
+      "error": ""
+    }
+  ]
+}
