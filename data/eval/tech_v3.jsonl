@@ -1,0 +1,30 @@
+{"id":"techv3-01","question":"用户在 App 里授权我们收集位置信息，后来想撤回这个同意，我们应当提供什么方式？","contract_type":"external","expected_articles":[{"law":"中华人民共和国个人信息保护法","article_no":15}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-02","question":"用户拒绝授权非必要权限，我们能不能因此不让这类用户使用基础功能？","contract_type":"external","expected_articles":[{"law":"中华人民共和国个人信息保护法","article_no":16}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-03","question":"客户的交易记录我们要保存多久？能不能出于以后可能有用一直留着？","contract_type":"external","expected_articles":[{"law":"中华人民共和国个人信息保护法","article_no":19}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-04","question":"商场在出入口安装人脸识别设备，需要满足哪些前提条件？","contract_type":"external","expected_articles":[{"law":"中华人民共和国个人信息保护法","article_no":26}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-05","question":"App 用指纹识别登录，除了常规告知，还需要向用户说明什么？","contract_type":"external","expected_articles":[{"law":"中华人民共和国个人信息保护法","article_no":30}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-06","question":"我们准备上线自动化推荐系统，事前需要做个人信息保护影响评估吗？","contract_type":"external","expected_articles":[{"law":"中华人民共和国个人信息保护法","article_no":55}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-07","question":"同行把我们产品的外包装设计做得几乎一样，误导消费者，这属于什么行为？","contract_type":"external","expected_articles":[{"law":"中华人民共和国反不正当竞争法","article_no":7}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-08","question":"销售为了拿订单给客户采购负责人送购物卡，法律上怎么认定？","contract_type":"external","expected_articles":[{"law":"中华人民共和国反不正当竞争法","article_no":8}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-09","question":"网店用刷单和虚假好评提高排名，会承担什么责任？","contract_type":"external","expected_articles":[{"law":"中华人民共和国反不正当竞争法","article_no":9}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-10","question":"公司搞有奖销售，活动开始后临时改兑奖条件，可以吗？","contract_type":"external","expected_articles":[{"law":"中华人民共和国反不正当竞争法","article_no":11}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-11","question":"电商平台要求商家按平台规则以低于成本的价格卖货，可以这样做吗？","contract_type":"external","expected_articles":[{"law":"中华人民共和国反不正当竞争法","article_no":14}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-12","question":"大企业利用渠道优势要求中小供应商接受一年以上的账期，是否违法？","contract_type":"external","expected_articles":[{"law":"中华人民共和国反不正当竞争法","article_no":15}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-13","question":"发生数据泄露事件后，企业应当采取哪些处置措施？","contract_type":"external","expected_articles":[{"law":"中华人民共和国数据安全法","article_no":23}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-14","question":"哪些数据会被纳入国家出口管制范围？","contract_type":"external","expected_articles":[{"law":"中华人民共和国数据安全法","article_no":25}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-15","question":"被认定为重要数据处理者的企业，需要定期做什么？","contract_type":"external","expected_articles":[{"law":"中华人民共和国数据安全法","article_no":30}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-16","question":"公司能通过爬虫抓取其他平台的数据吗？","contract_type":"external","expected_articles":[{"law":"中华人民共和国数据安全法","article_no":32}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-17","question":"做数据交易撮合服务，需要向交易双方核实什么、留存什么？","contract_type":"external","expected_articles":[{"law":"中华人民共和国数据安全法","article_no":33}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-18","question":"提供数据处理相关服务，需要先取得行政许可吗？","contract_type":"external","expected_articles":[{"law":"中华人民共和国数据安全法","article_no":34}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-19","question":"自家网络产品被发现存在安全漏洞，公司应当立即做什么？","contract_type":"external","expected_articles":[{"law":"中华人民共和国网络安全法","article_no":24}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-20","question":"销售网络关键设备之前需要满足什么要求？","contract_type":"external","expected_articles":[{"law":"中华人民共和国网络安全法","article_no":25}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-21","question":"关键信息基础设施运营者采购网络产品可能影响国家安全时，要经过什么审查？","contract_type":"external","expected_articles":[{"law":"中华人民共和国网络安全法","article_no":37}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-22","question":"关键信息基础设施会面临哪些安全检查措施？","contract_type":"external","expected_articles":[{"law":"中华人民共和国网络安全法","article_no":41}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-23","question":"平台收集了大量用户信息，应当建立什么制度、履行什么义务？","contract_type":"external","expected_articles":[{"law":"中华人民共和国网络安全法","article_no":42}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-24","question":"有人利用我们的网络平台实施诈骗，法律上怎么规定？","contract_type":"external","expected_articles":[{"law":"中华人民共和国网络安全法","article_no":48}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-25","question":"著作权包含哪些具体的权利？","contract_type":"external","expected_articles":[{"law":"中华人民共和国著作权法","article_no":10}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-26","question":"委托外包团队设计品牌 logo，合同没约定著作权归属，归谁？","contract_type":"external","expected_articles":[{"law":"中华人民共和国著作权法","article_no":19}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-27","question":"买下一幅画的原件后，能不能公开展览？","contract_type":"external","expected_articles":[{"law":"中华人民共和国著作权法","article_no":20}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-28","question":"公司把他人摄影作品用在海报上，必须给作者署名吗？","contract_type":"external","expected_articles":[{"law":"中华人民共和国著作权法","article_no":31}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-29","question":"电视台发现自己的节目被网站转播，能禁止吗？","contract_type":"external","expected_articles":[{"law":"中华人民共和国著作权法","article_no":47}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}
+{"id":"techv3-30","question":"未经许可发表别人的作品，要承担哪些民事责任？","contract_type":"external","expected_articles":[{"law":"中华人民共和国著作权法","article_no":52}],"note":"技术域第三份数据（P2-12），期望条款由语料人工选定，与 v2 无重叠"}

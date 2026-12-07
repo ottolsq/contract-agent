@@ -1,0 +1,4399 @@
+{
+  "config": {
+    "dataset": "data\\eval\\tech_v3.jsonl",
+    "mode": "retrieval",
+    "oracle": false,
+    "embedding_model": "BAAI/bge-small-zh-v1.5",
+    "llm_model": "deepseek-flash",
+    "top_k": 5,
+    "rank_depth": 20,
+    "retrieval_mode": "hybrid",
+    "hybrid_bm25_weight": 0.7,
+    "generated_at": "2026-12-07T14:25:35"
+  },
+  "metrics": {
+    "questions": 30,
+    "recall_micro": 0.8666666666666667,
+    "recall_macro": 0.8666666666666667,
+    "mrr": 0.7296011396011396,
+    "citation_l1": null,
+    "citation_coverage": null,
+    "oracle_hit_rate": null,
+    "generation_errors": 0,
+    "oracle_errors": 0
+  },
+  "ranking_distribution": {
+    "1-3": {
+      "count": 25,
+      "ratio": 0.8333333333333334
+    },
+    "4-5": {
+      "count": 1,
+      "ratio": 0.03333333333333333
+    },
+    "6-10": {
+      "count": 1,
+      "ratio": 0.03333333333333333
+    },
+    "11-20": {
+      "count": 1,
+      "ratio": 0.03333333333333333
+    },
+    "未召回": {
+      "count": 2,
+      "ratio": 0.06666666666666667
+    }
+  },
+  "per_question": [
+    {
+      "id": "techv3-01",
+      "question": "用户在 App 里授权我们收集位置信息，后来想撤回这个同意，我们应当提供什么方式？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 15
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 15,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 43,
+          "rank": 2,
+          "similarity": 0.6594
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 16,
+          "rank": 3,
+          "similarity": 0.615
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 23,
+          "rank": 4,
+          "similarity": 0.5289
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 44,
+          "rank": 5,
+          "similarity": 0.5058
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 39,
+          "rank": 6,
+          "similarity": 0.4652
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 6,
+          "rank": 7,
+          "similarity": 0.4545
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 24,
+          "rank": 8,
+          "similarity": 0.4502
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 22,
+          "rank": 9,
+          "similarity": 0.4501
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 45,
+          "rank": 10,
+          "similarity": 0.4288
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 50,
+          "rank": 11,
+          "similarity": 0.428
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 42,
+          "rank": 12,
+          "similarity": 0.4257
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 14,
+          "rank": 13,
+          "similarity": 0.3959
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 47,
+          "rank": 14,
+          "similarity": 0.3907
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 26,
+          "rank": 15,
+          "similarity": 0.3629
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 58,
+          "rank": 16,
+          "similarity": 0.3565
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 21,
+          "rank": 17,
+          "similarity": 0.3328
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 4,
+          "rank": 18,
+          "similarity": 0.322
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 485,
+          "rank": 19,
+          "similarity": 0.3217
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 49,
+          "rank": 20,
+          "similarity": 0.3156
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-02",
+      "question": "用户拒绝授权非必要权限，我们能不能因此不让这类用户使用基础功能？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 16
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 165,
+          "rank": 1,
+          "similarity": 0.7508
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 44,
+          "rank": 2,
+          "similarity": 0.6675
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 24,
+          "rank": 3,
+          "similarity": 0.6483
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 497,
+          "rank": 4,
+          "similarity": 0.5971
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 9,
+          "rank": 5,
+          "similarity": 0.5588
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 69,
+          "rank": 6,
+          "similarity": 0.5503
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 41,
+          "rank": 7,
+          "similarity": 0.549
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 43,
+          "rank": 8,
+          "similarity": 0.5415
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 33,
+          "rank": 9,
+          "similarity": 0.5361
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 59,
+          "rank": 10,
+          "similarity": 0.5347
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 50,
+          "rank": 11,
+          "similarity": 0.5205
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 610,
+          "rank": 12,
+          "similarity": 0.5062
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 29,
+          "rank": 13,
+          "similarity": 0.4422
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 67,
+          "rank": 14,
+          "similarity": 0.4419
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 8,
+          "rank": 15,
+          "similarity": 0.4299
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 44,
+          "rank": 16,
+          "similarity": 0.4222
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 26,
+          "rank": 17,
+          "similarity": 0.4048
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 709,
+          "rank": 18,
+          "similarity": 0.3591
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 35,
+          "rank": 19,
+          "similarity": 0.3586
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 516,
+          "rank": 20,
+          "similarity": 0.3581
+        }
+      ],
+      "hit_count": 0,
+      "expected_count": 1,
+      "recall": 0.0,
+      "best_rank": null,
+      "bucket": "未召回",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-03",
+      "question": "客户的交易记录我们要保存多久？能不能出于以后可能有用一直留着？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 19
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 33,
+          "rank": 1,
+          "similarity": 0.8261
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 680,
+          "rank": 2,
+          "similarity": 0.4209
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 57,
+          "rank": 3,
+          "similarity": 0.4069
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 891,
+          "rank": 4,
+          "similarity": 0.377
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 321,
+          "rank": 5,
+          "similarity": 0.3441
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 965,
+          "rank": 6,
+          "similarity": 0.3398
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 140,
+          "rank": 7,
+          "similarity": 0.3355
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 21,
+          "rank": 8,
+          "similarity": 0.3182
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 19,
+          "rank": 9,
+          "similarity": 0.3063
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 914,
+          "rank": 10,
+          "similarity": 0.3
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 584,
+          "rank": 11,
+          "similarity": 0.296
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 889,
+          "rank": 12,
+          "similarity": 0.2631
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 49,
+          "rank": 13,
+          "similarity": 0.263
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 310,
+          "rank": 14,
+          "similarity": 0.2629
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 908,
+          "rank": 15,
+          "similarity": 0.2501
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 43,
+          "rank": 16,
+          "similarity": 0.248
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 912,
+          "rank": 17,
+          "similarity": 0.2455
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 558,
+          "rank": 18,
+          "similarity": 0.2443
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 590,
+          "rank": 19,
+          "similarity": 0.2384
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 510,
+          "rank": 20,
+          "similarity": 0.2358
+        }
+      ],
+      "hit_count": 0,
+      "expected_count": 1,
+      "recall": 0.0,
+      "best_rank": 9,
+      "bucket": "6-10",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-04",
+      "question": "商场在出入口安装人脸识别设备，需要满足哪些前提条件？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 26
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 26,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 62,
+          "rank": 2,
+          "similarity": 0.4897
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 295,
+          "rank": 3,
+          "similarity": 0.3795
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 276,
+          "rank": 4,
+          "similarity": 0.3594
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 366,
+          "rank": 5,
+          "similarity": 0.338
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 38,
+          "rank": 6,
+          "similarity": 0.2886
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 25,
+          "rank": 7,
+          "similarity": 0.2684
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 345,
+          "rank": 8,
+          "similarity": 0.245
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 88,
+          "rank": 9,
+          "similarity": 0.2268
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 603,
+          "rank": 10,
+          "similarity": 0.2224
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 726,
+          "rank": 11,
+          "similarity": 0.2199
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 627,
+          "rank": 12,
+          "similarity": 0.2168
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 4,
+          "rank": 13,
+          "similarity": 0.2124
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 78,
+          "rank": 14,
+          "similarity": 0.1979
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 60,
+          "rank": 15,
+          "similarity": 0.1859
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 39,
+          "rank": 16,
+          "similarity": 0.1727
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 38,
+          "rank": 17,
+          "similarity": 0.1705
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 90,
+          "rank": 18,
+          "similarity": 0.1675
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 158,
+          "rank": 19,
+          "similarity": 0.1652
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 915,
+          "rank": 20,
+          "similarity": 0.1631
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-05",
+      "question": "App 用指纹识别登录，除了常规告知，还需要向用户说明什么？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 30
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 24,
+          "rank": 1,
+          "similarity": 0.9069
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 18,
+          "rank": 2,
+          "similarity": 0.7376
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 44,
+          "rank": 3,
+          "similarity": 0.7111
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 26,
+          "rank": 4,
+          "similarity": 0.6441
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 29,
+          "rank": 5,
+          "similarity": 0.5753
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 26,
+          "rank": 6,
+          "similarity": 0.5212
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 33,
+          "rank": 7,
+          "similarity": 0.4335
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 42,
+          "rank": 8,
+          "similarity": 0.4289
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 48,
+          "rank": 9,
+          "similarity": 0.4218
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 893,
+          "rank": 10,
+          "similarity": 0.38
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 4,
+          "rank": 11,
+          "similarity": 0.3732
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 35,
+          "rank": 12,
+          "similarity": 0.3692
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 30,
+          "rank": 13,
+          "similarity": 0.367
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 17,
+          "rank": 14,
+          "similarity": 0.3454
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 635,
+          "rank": 15,
+          "similarity": 0.3305
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 615,
+          "rank": 16,
+          "similarity": 0.3272
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 50,
+          "rank": 17,
+          "similarity": 0.32
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 49,
+          "rank": 18,
+          "similarity": 0.3135
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 22,
+          "rank": 19,
+          "similarity": 0.291
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 473,
+          "rank": 20,
+          "similarity": 0.2874
+        }
+      ],
+      "hit_count": 0,
+      "expected_count": 1,
+      "recall": 0.0,
+      "best_rank": 13,
+      "bucket": "11-20",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-06",
+      "question": "我们准备上线自动化推荐系统，事前需要做个人信息保护影响评估吗？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 55
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 55,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 56,
+          "rank": 2,
+          "similarity": 0.8618
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 24,
+          "rank": 3,
+          "similarity": 0.5959
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 62,
+          "rank": 4,
+          "similarity": 0.5405
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 61,
+          "rank": 5,
+          "similarity": 0.4575
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 58,
+          "rank": 6,
+          "similarity": 0.457
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 40,
+          "rank": 7,
+          "similarity": 0.4514
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 8,
+          "rank": 8,
+          "similarity": 0.4484
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 38,
+          "rank": 9,
+          "similarity": 0.4461
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 63,
+          "rank": 10,
+          "similarity": 0.4395
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 52,
+          "rank": 11,
+          "similarity": 0.438
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 36,
+          "rank": 12,
+          "similarity": 0.4332
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 111,
+          "rank": 13,
+          "similarity": 0.4079
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 11,
+          "rank": 14,
+          "similarity": 0.4072
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 64,
+          "rank": 15,
+          "similarity": 0.4067
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 18,
+          "rank": 16,
+          "similarity": 0.3861
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 73,
+          "rank": 17,
+          "similarity": 0.3807
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 9,
+          "rank": 18,
+          "similarity": 0.3801
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 54,
+          "rank": 19,
+          "similarity": 0.372
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 60,
+          "rank": 20,
+          "similarity": 0.3658
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-07",
+      "question": "同行把我们产品的外包装设计做得几乎一样，误导消费者，这属于什么行为？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 7
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 9,
+          "rank": 1,
+          "similarity": 0.9851
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 619,
+          "rank": 2,
+          "similarity": 0.5158
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 7,
+          "rank": 3,
+          "similarity": 0.4804
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 40,
+          "rank": 4,
+          "similarity": 0.4258
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 2,
+          "rank": 5,
+          "similarity": 0.424
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 13,
+          "rank": 6,
+          "similarity": 0.4162
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 12,
+          "rank": 7,
+          "similarity": 0.4144
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 1,
+          "rank": 8,
+          "similarity": 0.3925
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 128,
+          "rank": 9,
+          "similarity": 0.3643
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 827,
+          "rank": 10,
+          "similarity": 0.3426
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 62,
+          "rank": 11,
+          "similarity": 0.324
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 23,
+          "rank": 12,
+          "similarity": 0.3095
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 52,
+          "rank": 13,
+          "similarity": 0.3059
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 16,
+          "rank": 14,
+          "similarity": 0.3016
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 70,
+          "rank": 15,
+          "similarity": 0.2933
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 25,
+          "rank": 16,
+          "similarity": 0.2876
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 30,
+          "rank": 17,
+          "similarity": 0.2803
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 800,
+          "rank": 18,
+          "similarity": 0.2587
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 53,
+          "rank": 19,
+          "similarity": 0.2576
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 636,
+          "rank": 20,
+          "similarity": 0.2458
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 3,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-08",
+      "question": "销售为了拿订单给客户采购负责人送购物卡，法律上怎么认定？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 8
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 52,
+          "rank": 1,
+          "similarity": 0.7
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 11,
+          "rank": 2,
+          "similarity": 0.643
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 48,
+          "rank": 3,
+          "similarity": 0.6018
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 36,
+          "rank": 4,
+          "similarity": 0.5938
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 491,
+          "rank": 5,
+          "similarity": 0.564
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 61,
+          "rank": 6,
+          "similarity": 0.5598
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 532,
+          "rank": 7,
+          "similarity": 0.5481
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 265,
+          "rank": 8,
+          "similarity": 0.5412
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 18,
+          "rank": 9,
+          "similarity": 0.5352
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 888,
+          "rank": 10,
+          "similarity": 0.4681
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 67,
+          "rank": 11,
+          "similarity": 0.4619
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 504,
+          "rank": 12,
+          "similarity": 0.4592
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 93,
+          "rank": 13,
+          "similarity": 0.4446
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 943,
+          "rank": 14,
+          "similarity": 0.4423
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 117,
+          "rank": 15,
+          "similarity": 0.4384
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 27,
+          "rank": 16,
+          "similarity": 0.4382
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 23,
+          "rank": 17,
+          "similarity": 0.4331
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 38,
+          "rank": 18,
+          "similarity": 0.4259
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 91,
+          "rank": 19,
+          "similarity": 0.4243
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 27,
+          "rank": 20,
+          "similarity": 0.4101
+        }
+      ],
+      "hit_count": 0,
+      "expected_count": 1,
+      "recall": 0.0,
+      "best_rank": null,
+      "bucket": "未召回",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-09",
+      "question": "网店用刷单和虚假好评提高排名，会承担什么责任？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 9
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 222,
+          "rank": 1,
+          "similarity": 0.9135
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 9,
+          "rank": 2,
+          "similarity": 0.7735
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 25,
+          "rank": 3,
+          "similarity": 0.7382
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 962,
+          "rank": 4,
+          "similarity": 0.6133
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 500,
+          "rank": 5,
+          "similarity": 0.6083
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 12,
+          "rank": 6,
+          "similarity": 0.5359
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 187,
+          "rank": 7,
+          "similarity": 0.4814
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 178,
+          "rank": 8,
+          "similarity": 0.4807
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 177,
+          "rank": 9,
+          "similarity": 0.4761
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 146,
+          "rank": 10,
+          "similarity": 0.4455
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 34,
+          "rank": 11,
+          "similarity": 0.4303
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 693,
+          "rank": 12,
+          "similarity": 0.4188
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 582,
+          "rank": 13,
+          "similarity": 0.3956
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 662,
+          "rank": 14,
+          "similarity": 0.3939
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 872,
+          "rank": 15,
+          "similarity": 0.3939
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 618,
+          "rank": 16,
+          "similarity": 0.39
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 182,
+          "rank": 17,
+          "similarity": 0.3795
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 181,
+          "rank": 18,
+          "similarity": 0.3745
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 611,
+          "rank": 19,
+          "similarity": 0.372
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 694,
+          "rank": 20,
+          "similarity": 0.3712
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 2,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-10",
+      "question": "公司搞有奖销售，活动开始后临时改兑奖条件，可以吗？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 11
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 11,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 27,
+          "rank": 2,
+          "similarity": 0.3771
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 23,
+          "rank": 3,
+          "similarity": 0.1233
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 543,
+          "rank": 4,
+          "similarity": 0.1177
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 48,
+          "rank": 5,
+          "similarity": 0.1005
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 678,
+          "rank": 6,
+          "similarity": 0.0961
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 499,
+          "rank": 7,
+          "similarity": 0.0924
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 569,
+          "rank": 8,
+          "similarity": 0.091
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 510,
+          "rank": 9,
+          "similarity": 0.09
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 92,
+          "rank": 10,
+          "similarity": 0.0896
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 396,
+          "rank": 11,
+          "similarity": 0.0893
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 268,
+          "rank": 12,
+          "similarity": 0.0866
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 76,
+          "rank": 13,
+          "similarity": 0.0861
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 201,
+          "rank": 14,
+          "similarity": 0.0845
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 404,
+          "rank": 15,
+          "similarity": 0.079
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 777,
+          "rank": 16,
+          "similarity": 0.0784
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 305,
+          "rank": 17,
+          "similarity": 0.078
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 194,
+          "rank": 18,
+          "similarity": 0.078
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 482,
+          "rank": 19,
+          "similarity": 0.0746
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 787,
+          "rank": 20,
+          "similarity": 0.0707
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-11",
+      "question": "电商平台要求商家按平台规则以低于成本的价格卖货，可以这样做吗？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 14
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 14,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 30,
+          "rank": 2,
+          "similarity": 0.7488
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 955,
+          "rank": 3,
+          "similarity": 0.342
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 21,
+          "rank": 4,
+          "similarity": 0.2794
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 513,
+          "rank": 5,
+          "similarity": 0.2402
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 13,
+          "rank": 6,
+          "similarity": 0.2361
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 617,
+          "rank": 7,
+          "similarity": 0.1886
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 629,
+          "rank": 8,
+          "similarity": 0.1826
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 58,
+          "rank": 9,
+          "similarity": 0.1747
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 619,
+          "rank": 10,
+          "similarity": 0.1688
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 18,
+          "rank": 11,
+          "similarity": 0.1419
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 615,
+          "rank": 12,
+          "similarity": 0.139
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 25,
+          "rank": 13,
+          "similarity": 0.1176
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 614,
+          "rank": 14,
+          "similarity": 0.1141
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 48,
+          "rank": 15,
+          "similarity": 0.1121
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 436,
+          "rank": 16,
+          "similarity": 0.1059
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 601,
+          "rank": 17,
+          "similarity": 0.0977
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 453,
+          "rank": 18,
+          "similarity": 0.0971
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 511,
+          "rank": 19,
+          "similarity": 0.097
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 63,
+          "rank": 20,
+          "similarity": 0.0964
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-12",
+      "question": "大企业利用渠道优势要求中小供应商接受一年以上的账期，是否违法？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 15
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 15,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 674,
+          "rank": 2,
+          "similarity": 0.2837
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 721,
+          "rank": 3,
+          "similarity": 0.2837
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 31,
+          "rank": 4,
+          "similarity": 0.2805
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 29,
+          "rank": 5,
+          "similarity": 0.2746
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 8,
+          "rank": 6,
+          "similarity": 0.2225
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 30,
+          "rank": 7,
+          "similarity": 0.2175
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 63,
+          "rank": 8,
+          "similarity": 0.2166
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 26,
+          "rank": 9,
+          "similarity": 0.2162
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 341,
+          "rank": 10,
+          "similarity": 0.2155
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 54,
+          "rank": 11,
+          "similarity": 0.2077
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 27,
+          "rank": 12,
+          "similarity": 0.2037
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 23,
+          "rank": 13,
+          "similarity": 0.2032
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 28,
+          "rank": 14,
+          "similarity": 0.2009
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 47,
+          "rank": 15,
+          "similarity": 0.1981
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 66,
+          "rank": 16,
+          "similarity": 0.1835
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 278,
+          "rank": 17,
+          "similarity": 0.1737
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 24,
+          "rank": 18,
+          "similarity": 0.1665
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 68,
+          "rank": 19,
+          "similarity": 0.1617
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 32,
+          "rank": 20,
+          "similarity": 0.1557
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-13",
+      "question": "发生数据泄露事件后，企业应当采取哪些处置措施？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 23
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 29,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 23,
+          "rank": 2,
+          "similarity": 0.9042
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 44,
+          "rank": 3,
+          "similarity": 0.4582
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 27,
+          "rank": 4,
+          "similarity": 0.4422
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 57,
+          "rank": 5,
+          "similarity": 0.4325
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 49,
+          "rank": 6,
+          "similarity": 0.4309
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 23,
+          "rank": 7,
+          "similarity": 0.415
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 57,
+          "rank": 8,
+          "similarity": 0.4083
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 27,
+          "rank": 9,
+          "similarity": 0.4057
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 44,
+          "rank": 10,
+          "similarity": 0.398
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 50,
+          "rank": 11,
+          "similarity": 0.3942
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 52,
+          "rank": 12,
+          "similarity": 0.3797
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 59,
+          "rank": 13,
+          "similarity": 0.3787
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 32,
+          "rank": 14,
+          "similarity": 0.3771
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 38,
+          "rank": 15,
+          "similarity": 0.3765
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 55,
+          "rank": 16,
+          "similarity": 0.3559
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 8,
+          "rank": 17,
+          "similarity": 0.3458
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 45,
+          "rank": 18,
+          "similarity": 0.3322
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 51,
+          "rank": 19,
+          "similarity": 0.3238
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 60,
+          "rank": 20,
+          "similarity": 0.3219
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 2,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-14",
+      "question": "哪些数据会被纳入国家出口管制范围？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 25
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 25,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 257,
+          "rank": 2,
+          "similarity": 0.3265
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 14,
+          "rank": 3,
+          "similarity": 0.3243
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 19,
+          "rank": 4,
+          "similarity": 0.3115
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 38,
+          "rank": 5,
+          "similarity": 0.3025
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 11,
+          "rank": 6,
+          "similarity": 0.3022
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 39,
+          "rank": 7,
+          "similarity": 0.2819
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 21,
+          "rank": 8,
+          "similarity": 0.2788
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 31,
+          "rank": 9,
+          "similarity": 0.2787
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 32,
+          "rank": 10,
+          "similarity": 0.2771
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 6,
+          "rank": 11,
+          "similarity": 0.2729
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 42,
+          "rank": 12,
+          "similarity": 0.27
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 17,
+          "rank": 13,
+          "similarity": 0.2629
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 26,
+          "rank": 14,
+          "similarity": 0.2597
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 53,
+          "rank": 15,
+          "similarity": 0.2557
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 7,
+          "rank": 16,
+          "similarity": 0.25
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 35,
+          "rank": 17,
+          "similarity": 0.2375
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 40,
+          "rank": 18,
+          "similarity": 0.237
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 36,
+          "rank": 19,
+          "similarity": 0.2351
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 24,
+          "rank": 20,
+          "similarity": 0.2325
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-15",
+      "question": "被认定为重要数据处理者的企业，需要定期做什么？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 30
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 30,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 27,
+          "rank": 2,
+          "similarity": 0.6165
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 31,
+          "rank": 3,
+          "similarity": 0.5973
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 54,
+          "rank": 4,
+          "similarity": 0.4379
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 34,
+          "rank": 5,
+          "similarity": 0.4328
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 21,
+          "rank": 6,
+          "similarity": 0.4174
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 53,
+          "rank": 7,
+          "similarity": 0.4085
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 8,
+          "rank": 8,
+          "similarity": 0.4058
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 39,
+          "rank": 9,
+          "similarity": 0.3822
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 1,
+          "rank": 10,
+          "similarity": 0.3819
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 43,
+          "rank": 11,
+          "similarity": 0.3796
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 2,
+          "rank": 12,
+          "similarity": 0.3767
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 44,
+          "rank": 13,
+          "similarity": 0.3727
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 22,
+          "rank": 14,
+          "similarity": 0.3712
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 24,
+          "rank": 15,
+          "similarity": 0.3668
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 3,
+          "rank": 16,
+          "similarity": 0.3446
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 28,
+          "rank": 17,
+          "similarity": 0.3394
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 29,
+          "rank": 18,
+          "similarity": 0.3319
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 58,
+          "rank": 19,
+          "similarity": 0.3234
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 51,
+          "rank": 20,
+          "similarity": 0.3085
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-16",
+      "question": "公司能通过爬虫抓取其他平台的数据吗？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 32
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 13,
+          "rank": 1,
+          "similarity": 0.7236
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 53,
+          "rank": 2,
+          "similarity": 0.7196
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 7,
+          "rank": 3,
+          "similarity": 0.7043
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 42,
+          "rank": 4,
+          "similarity": 0.6995
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 32,
+          "rank": 5,
+          "similarity": 0.6964
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 51,
+          "rank": 6,
+          "similarity": 0.6904
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 40,
+          "rank": 7,
+          "similarity": 0.6781
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 3,
+          "rank": 8,
+          "similarity": 0.6747
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 9,
+          "rank": 9,
+          "similarity": 0.6493
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 49,
+          "rank": 10,
+          "similarity": 0.6349
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 30,
+          "rank": 11,
+          "similarity": 0.6301
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 22,
+          "rank": 12,
+          "similarity": 0.6218
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 76,
+          "rank": 13,
+          "similarity": 0.6031
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 45,
+          "rank": 14,
+          "similarity": 0.5765
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 21,
+          "rank": 15,
+          "similarity": 0.5668
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 36,
+          "rank": 16,
+          "similarity": 0.5481
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 27,
+          "rank": 17,
+          "similarity": 0.548
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 6,
+          "rank": 18,
+          "similarity": 0.546
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 25,
+          "rank": 19,
+          "similarity": 0.5365
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 24,
+          "rank": 20,
+          "similarity": 0.5337
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 5,
+      "bucket": "4-5",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-17",
+      "question": "做数据交易撮合服务，需要向交易双方核实什么、留存什么？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 33
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 33,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 19,
+          "rank": 2,
+          "similarity": 0.482
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 40,
+          "rank": 3,
+          "similarity": 0.2692
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 965,
+          "rank": 4,
+          "similarity": 0.238
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 47,
+          "rank": 5,
+          "similarity": 0.2354
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 34,
+          "rank": 6,
+          "similarity": 0.2307
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 558,
+          "rank": 7,
+          "similarity": 0.2243
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 484,
+          "rank": 8,
+          "similarity": 0.2101
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 8,
+          "rank": 9,
+          "similarity": 0.2027
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 18,
+          "rank": 10,
+          "similarity": 0.1953
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 491,
+          "rank": 11,
+          "similarity": 0.1883
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 469,
+          "rank": 12,
+          "similarity": 0.1791
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 480,
+          "rank": 13,
+          "similarity": 0.175
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 35,
+          "rank": 14,
+          "similarity": 0.1707
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 38,
+          "rank": 15,
+          "similarity": 0.1686
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 8,
+          "rank": 16,
+          "similarity": 0.1662
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 39,
+          "rank": 17,
+          "similarity": 0.1637
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 11,
+          "rank": 18,
+          "similarity": 0.1489
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 599,
+          "rank": 19,
+          "similarity": 0.1458
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 27,
+          "rank": 20,
+          "similarity": 0.1449
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-18",
+      "question": "提供数据处理相关服务，需要先取得行政许可吗？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 34
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 34,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 32,
+          "rank": 2,
+          "similarity": 0.3091
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 738,
+          "rank": 3,
+          "similarity": 0.2944
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 33,
+          "rank": 4,
+          "similarity": 0.2483
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 36,
+          "rank": 5,
+          "similarity": 0.2311
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 53,
+          "rank": 6,
+          "similarity": 0.2233
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 8,
+          "rank": 7,
+          "similarity": 0.2005
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 38,
+          "rank": 8,
+          "similarity": 0.1876
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 30,
+          "rank": 9,
+          "similarity": 0.1812
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 27,
+          "rank": 10,
+          "similarity": 0.1775
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 28,
+          "rank": 11,
+          "similarity": 0.1772
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 15,
+          "rank": 12,
+          "similarity": 0.1683
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 45,
+          "rank": 13,
+          "similarity": 0.168
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 39,
+          "rank": 14,
+          "similarity": 0.1678
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 40,
+          "rank": 15,
+          "similarity": 0.1663
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 51,
+          "rank": 16,
+          "similarity": 0.1628
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 32,
+          "rank": 17,
+          "similarity": 0.1623
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 2,
+          "rank": 18,
+          "similarity": 0.1561
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 1,
+          "rank": 19,
+          "similarity": 0.1548
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 3,
+          "rank": 20,
+          "similarity": 0.1533
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-19",
+      "question": "自家网络产品被发现存在安全漏洞，公司应当立即做什么？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 24
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 24,
+          "rank": 1,
+          "similarity": 0.9717
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 29,
+          "rank": 2,
+          "similarity": 0.6747
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 37,
+          "rank": 3,
+          "similarity": 0.5789
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 27,
+          "rank": 4,
+          "similarity": 0.5782
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 28,
+          "rank": 5,
+          "similarity": 0.5653
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 57,
+          "rank": 6,
+          "similarity": 0.5313
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 49,
+          "rank": 7,
+          "similarity": 0.489
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 38,
+          "rank": 8,
+          "similarity": 0.4779
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 17,
+          "rank": 9,
+          "similarity": 0.4718
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 25,
+          "rank": 10,
+          "similarity": 0.4538
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 58,
+          "rank": 11,
+          "similarity": 0.4419
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 62,
+          "rank": 12,
+          "similarity": 0.4385
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 44,
+          "rank": 13,
+          "similarity": 0.3988
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 41,
+          "rank": 14,
+          "similarity": 0.3907
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 52,
+          "rank": 15,
+          "similarity": 0.3566
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 23,
+          "rank": 16,
+          "similarity": 0.3531
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 53,
+          "rank": 17,
+          "similarity": 0.3416
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 13,
+          "rank": 18,
+          "similarity": 0.332
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 59,
+          "rank": 19,
+          "similarity": 0.3308
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 79,
+          "rank": 20,
+          "similarity": 0.3271
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-20",
+      "question": "销售网络关键设备之前需要满足什么要求？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 25
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 25,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 63,
+          "rank": 2,
+          "similarity": 0.6357
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 41,
+          "rank": 3,
+          "similarity": 0.347
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 38,
+          "rank": 4,
+          "similarity": 0.3434
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 40,
+          "rank": 5,
+          "similarity": 0.298
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 37,
+          "rank": 6,
+          "similarity": 0.29
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 11,
+          "rank": 7,
+          "similarity": 0.2867
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 24,
+          "rank": 8,
+          "similarity": 0.2847
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 39,
+          "rank": 9,
+          "similarity": 0.2831
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 36,
+          "rank": 10,
+          "similarity": 0.265
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 33,
+          "rank": 11,
+          "similarity": 0.2591
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 23,
+          "rank": 12,
+          "similarity": 0.2585
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 54,
+          "rank": 13,
+          "similarity": 0.2457
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 5,
+          "rank": 14,
+          "similarity": 0.228
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 35,
+          "rank": 15,
+          "similarity": 0.2255
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 57,
+          "rank": 16,
+          "similarity": 0.2203
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 48,
+          "rank": 17,
+          "similarity": 0.2135
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 32,
+          "rank": 18,
+          "similarity": 0.2059
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 67,
+          "rank": 19,
+          "similarity": 0.2039
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 276,
+          "rank": 20,
+          "similarity": 0.2027
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-21",
+      "question": "关键信息基础设施运营者采购网络产品可能影响国家安全时，要经过什么审查？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 37
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 37,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 38,
+          "rank": 2,
+          "similarity": 0.6831
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 67,
+          "rank": 3,
+          "similarity": 0.5761
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 33,
+          "rank": 4,
+          "similarity": 0.55
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 40,
+          "rank": 5,
+          "similarity": 0.5135
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 41,
+          "rank": 6,
+          "similarity": 0.5074
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 39,
+          "rank": 7,
+          "similarity": 0.4182
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 40,
+          "rank": 8,
+          "similarity": 0.4036
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 34,
+          "rank": 9,
+          "similarity": 0.397
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 36,
+          "rank": 10,
+          "similarity": 0.3659
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 31,
+          "rank": 11,
+          "similarity": 0.3622
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 54,
+          "rank": 12,
+          "similarity": 0.3458
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 6,
+          "rank": 13,
+          "similarity": 0.3449
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 24,
+          "rank": 14,
+          "similarity": 0.3135
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 35,
+          "rank": 15,
+          "similarity": 0.3064
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 61,
+          "rank": 16,
+          "similarity": 0.2869
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 24,
+          "rank": 17,
+          "similarity": 0.2732
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 25,
+          "rank": 18,
+          "similarity": 0.2686
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 30,
+          "rank": 19,
+          "similarity": 0.2675
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 55,
+          "rank": 20,
+          "similarity": 0.2574
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-22",
+      "question": "关键信息基础设施会面临哪些安全检查措施？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 41
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 33,
+          "rank": 1,
+          "similarity": 0.9475
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 40,
+          "rank": 2,
+          "similarity": 0.9208
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 41,
+          "rank": 3,
+          "similarity": 0.9175
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 34,
+          "rank": 4,
+          "similarity": 0.8979
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 35,
+          "rank": 5,
+          "similarity": 0.7955
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 37,
+          "rank": 6,
+          "similarity": 0.7397
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 54,
+          "rank": 7,
+          "similarity": 0.7274
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 6,
+          "rank": 8,
+          "similarity": 0.6911
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 38,
+          "rank": 9,
+          "similarity": 0.6765
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 39,
+          "rank": 10,
+          "similarity": 0.6475
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 36,
+          "rank": 11,
+          "similarity": 0.6122
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 40,
+          "rank": 12,
+          "similarity": 0.597
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 31,
+          "rank": 13,
+          "similarity": 0.5477
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 67,
+          "rank": 14,
+          "similarity": 0.5297
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 55,
+          "rank": 15,
+          "similarity": 0.5145
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 25,
+          "rank": 16,
+          "similarity": 0.3909
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 61,
+          "rank": 17,
+          "similarity": 0.3862
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 4,
+          "rank": 18,
+          "similarity": 0.3778
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 20,
+          "rank": 19,
+          "similarity": 0.3665
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 71,
+          "rank": 20,
+          "similarity": 0.3329
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 3,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-23",
+      "question": "平台收集了大量用户信息，应当建立什么制度、履行什么义务？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 42
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 42,
+          "rank": 1,
+          "similarity": 0.884
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 58,
+          "rank": 2,
+          "similarity": 0.8155
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 24,
+          "rank": 3,
+          "similarity": 0.5509
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 43,
+          "rank": 4,
+          "similarity": 0.5103
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 50,
+          "rank": 5,
+          "similarity": 0.4162
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 6,
+          "rank": 6,
+          "similarity": 0.4018
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 51,
+          "rank": 7,
+          "similarity": 0.4017
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 54,
+          "rank": 8,
+          "similarity": 0.3796
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 53,
+          "rank": 9,
+          "similarity": 0.3784
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 11,
+          "rank": 10,
+          "similarity": 0.3741
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 38,
+          "rank": 11,
+          "similarity": 0.3636
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 21,
+          "rank": 12,
+          "similarity": 0.3536
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 49,
+          "rank": 13,
+          "similarity": 0.3376
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 44,
+          "rank": 14,
+          "similarity": 0.3192
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 39,
+          "rank": 15,
+          "similarity": 0.3051
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 27,
+          "rank": 16,
+          "similarity": 0.3012
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 50,
+          "rank": 17,
+          "similarity": 0.2823
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 40,
+          "rank": 18,
+          "similarity": 0.2817
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 26,
+          "rank": 19,
+          "similarity": 0.2815
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 10,
+          "rank": 20,
+          "similarity": 0.2682
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-24",
+      "question": "有人利用我们的网络平台实施诈骗，法律上怎么规定？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 48
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 48,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 13,
+          "rank": 2,
+          "similarity": 0.5345
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 68,
+          "rank": 3,
+          "similarity": 0.4642
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 13,
+          "rank": 4,
+          "similarity": 0.4211
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 127,
+          "rank": 5,
+          "similarity": 0.4166
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 8,
+          "rank": 6,
+          "similarity": 0.3756
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 14,
+          "rank": 7,
+          "similarity": 0.3644
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 6,
+          "rank": 8,
+          "similarity": 0.3641
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 11,
+          "rank": 9,
+          "similarity": 0.3631
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 79,
+          "rank": 10,
+          "similarity": 0.341
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 21,
+          "rank": 11,
+          "similarity": 0.3282
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 23,
+          "rank": 12,
+          "similarity": 0.3266
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 65,
+          "rank": 13,
+          "similarity": 0.3163
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 534,
+          "rank": 14,
+          "similarity": 0.3057
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 58,
+          "rank": 15,
+          "similarity": 0.3054
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 59,
+          "rank": 16,
+          "similarity": 0.3031
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 28,
+          "rank": 17,
+          "similarity": 0.2994
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 61,
+          "rank": 18,
+          "similarity": 0.2926
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 17,
+          "rank": 19,
+          "similarity": 0.2809
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 66,
+          "rank": 20,
+          "similarity": 0.2803
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-25",
+      "question": "著作权包含哪些具体的权利？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 10
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 8,
+          "rank": 1,
+          "similarity": 0.9718
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 10,
+          "rank": 2,
+          "similarity": 0.9225
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 4,
+          "rank": 3,
+          "similarity": 0.9058
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 12,
+          "rank": 4,
+          "similarity": 0.8512
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 21,
+          "rank": 5,
+          "similarity": 0.8251
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 25,
+          "rank": 6,
+          "similarity": 0.7962
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 14,
+          "rank": 7,
+          "similarity": 0.7787
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 58,
+          "rank": 8,
+          "similarity": 0.7717
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 9,
+          "rank": 9,
+          "similarity": 0.7349
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 56,
+          "rank": 10,
+          "similarity": 0.7218
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 29,
+          "rank": 11,
+          "similarity": 0.7058
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 57,
+          "rank": 12,
+          "similarity": 0.7054
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 26,
+          "rank": 13,
+          "similarity": 0.6982
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 17,
+          "rank": 14,
+          "similarity": 0.6964
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 62,
+          "rank": 15,
+          "similarity": 0.6862
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 55,
+          "rank": 16,
+          "similarity": 0.6805
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 7,
+          "rank": 17,
+          "similarity": 0.6605
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 13,
+          "rank": 18,
+          "similarity": 0.6441
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 1,
+          "rank": 19,
+          "similarity": 0.6431
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 54,
+          "rank": 20,
+          "similarity": 0.6372
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 2,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-26",
+      "question": "委托外包团队设计品牌 logo，合同没约定著作权归属，归谁？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 19
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 19,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 17,
+          "rank": 2,
+          "similarity": 0.5897
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 18,
+          "rank": 3,
+          "similarity": 0.4784
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 34,
+          "rank": 4,
+          "similarity": 0.4749
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 33,
+          "rank": 5,
+          "similarity": 0.4627
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 20,
+          "rank": 6,
+          "similarity": 0.4537
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 29,
+          "rank": 7,
+          "similarity": 0.4152
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 14,
+          "rank": 8,
+          "similarity": 0.3994
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 757,
+          "rank": 9,
+          "similarity": 0.3964
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 32,
+          "rank": 10,
+          "similarity": 0.3652
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 37,
+          "rank": 11,
+          "similarity": 0.3449
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 760,
+          "rank": 12,
+          "similarity": 0.3434
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 216,
+          "rank": 13,
+          "similarity": 0.3408
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 458,
+          "rank": 14,
+          "similarity": 0.337
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 60,
+          "rank": 15,
+          "similarity": 0.3367
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 30,
+          "rank": 16,
+          "similarity": 0.3328
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 26,
+          "rank": 17,
+          "similarity": 0.3294
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 12,
+          "rank": 18,
+          "similarity": 0.3269
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 876,
+          "rank": 19,
+          "similarity": 0.3257
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 7,
+          "rank": 20,
+          "similarity": 0.3255
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-27",
+      "question": "买下一幅画的原件后，能不能公开展览？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 20
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 20,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 10,
+          "rank": 2,
+          "similarity": 0.4655
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 52,
+          "rank": 3,
+          "similarity": 0.4103
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 41,
+          "rank": 4,
+          "similarity": 0.3023
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 24,
+          "rank": 5,
+          "similarity": 0.2491
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 754,
+          "rank": 6,
+          "similarity": 0.2251
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 201,
+          "rank": 7,
+          "similarity": 0.2043
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 816,
+          "rank": 8,
+          "similarity": 0.1858
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 45,
+          "rank": 9,
+          "similarity": 0.1747
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 875,
+          "rank": 10,
+          "similarity": 0.1681
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 53,
+          "rank": 11,
+          "similarity": 0.1586
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 7,
+          "rank": 12,
+          "similarity": 0.1583
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 50,
+          "rank": 13,
+          "similarity": 0.1545
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 27,
+          "rank": 14,
+          "similarity": 0.1508
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 43,
+          "rank": 15,
+          "similarity": 0.1503
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 194,
+          "rank": 16,
+          "similarity": 0.1487
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 59,
+          "rank": 17,
+          "similarity": 0.142
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 619,
+          "rank": 18,
+          "similarity": 0.1393
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 180,
+          "rank": 19,
+          "similarity": 0.1382
+        },
+        {
+          "law": "中华人民共和国数据安全法",
+          "article_no": 2,
+          "rank": 20,
+          "similarity": 0.1324
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-28",
+      "question": "公司把他人摄影作品用在海报上，必须给作者署名吗？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 31
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 20,
+          "rank": 1,
+          "similarity": 0.8965
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 17,
+          "rank": 2,
+          "similarity": 0.8136
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 31,
+          "rank": 3,
+          "similarity": 0.7668
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 12,
+          "rank": 4,
+          "similarity": 0.618
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 25,
+          "rank": 5,
+          "similarity": 0.6024
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 52,
+          "rank": 6,
+          "similarity": 0.5381
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 10,
+          "rank": 7,
+          "similarity": 0.5324
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 48,
+          "rank": 8,
+          "similarity": 0.5128
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 24,
+          "rank": 9,
+          "similarity": 0.4984
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 18,
+          "rank": 10,
+          "similarity": 0.4667
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 42,
+          "rank": 11,
+          "similarity": 0.4513
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 22,
+          "rank": 12,
+          "similarity": 0.44
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 14,
+          "rank": 13,
+          "similarity": 0.4387
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 46,
+          "rank": 14,
+          "similarity": 0.437
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 11,
+          "rank": 15,
+          "similarity": 0.4231
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 3,
+          "rank": 16,
+          "similarity": 0.3874
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 36,
+          "rank": 17,
+          "similarity": 0.378
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 45,
+          "rank": 18,
+          "similarity": 0.3704
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 38,
+          "rank": 19,
+          "similarity": 0.3652
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 33,
+          "rank": 20,
+          "similarity": 0.335
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 3,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-29",
+      "question": "电视台发现自己的节目被网站转播，能禁止吗？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 47
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 47,
+          "rank": 1,
+          "similarity": 1.0
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 46,
+          "rank": 2,
+          "similarity": 0.6484
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 48,
+          "rank": 3,
+          "similarity": 0.542
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 31,
+          "rank": 4,
+          "similarity": 0.5024
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 66,
+          "rank": 5,
+          "similarity": 0.4127
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 51,
+          "rank": 6,
+          "similarity": 0.3752
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 52,
+          "rank": 7,
+          "similarity": 0.3747
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 24,
+          "rank": 8,
+          "similarity": 0.3695
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 49,
+          "rank": 9,
+          "similarity": 0.36
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 372,
+          "rank": 10,
+          "similarity": 0.3258
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 130,
+          "rank": 11,
+          "similarity": 0.2802
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 69,
+          "rank": 12,
+          "similarity": 0.2735
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 240,
+          "rank": 13,
+          "similarity": 0.2673
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 5,
+          "rank": 14,
+          "similarity": 0.2632
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 657,
+          "rank": 15,
+          "similarity": 0.2573
+        },
+        {
+          "law": "中华人民共和国网络安全法",
+          "article_no": 68,
+          "rank": 16,
+          "similarity": 0.257
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 951,
+          "rank": 17,
+          "similarity": 0.2553
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 930,
+          "rank": 18,
+          "similarity": 0.2516
+        },
+        {
+          "law": "中华人民共和国个人信息保护法",
+          "article_no": 42,
+          "rank": 19,
+          "similarity": 0.2424
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 33,
+          "rank": 20,
+          "similarity": 0.2384
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    },
+    {
+      "id": "techv3-30",
+      "question": "未经许可发表别人的作品，要承担哪些民事责任？",
+      "contract_type": "external",
+      "expected": [
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 52
+        }
+      ],
+      "retrieved": [
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 52,
+          "rank": 1,
+          "similarity": 0.9085
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 46,
+          "rank": 2,
+          "similarity": 0.8938
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 24,
+          "rank": 3,
+          "similarity": 0.7387
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 187,
+          "rank": 4,
+          "similarity": 0.663
+        },
+        {
+          "law": "中华人民共和国反不正当竞争法",
+          "article_no": 34,
+          "rank": 5,
+          "similarity": 0.5876
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 53,
+          "rank": 6,
+          "similarity": 0.5664
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 25,
+          "rank": 7,
+          "similarity": 0.5311
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 2,
+          "rank": 8,
+          "similarity": 0.503
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 26,
+          "rank": 9,
+          "similarity": 0.4945
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 176,
+          "rank": 10,
+          "similarity": 0.4829
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 51,
+          "rank": 11,
+          "similarity": 0.4723
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 23,
+          "rank": 12,
+          "similarity": 0.466
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 18,
+          "rank": 13,
+          "similarity": 0.4548
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 181,
+          "rank": 14,
+          "similarity": 0.4365
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 873,
+          "rank": 15,
+          "similarity": 0.4345
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 11,
+          "rank": 16,
+          "similarity": 0.4188
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 164,
+          "rank": 17,
+          "similarity": 0.3993
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 62,
+          "rank": 18,
+          "similarity": 0.3989
+        },
+        {
+          "law": "中华人民共和国著作权法",
+          "article_no": 61,
+          "rank": 19,
+          "similarity": 0.396
+        },
+        {
+          "law": "中华人民共和国民法典",
+          "article_no": 75,
+          "rank": 20,
+          "similarity": 0.3927
+        }
+      ],
+      "hit_count": 1,
+      "expected_count": 1,
+      "recall": 1.0,
+      "best_rank": 1,
+      "bucket": "1-3",
+      "answer": null,
+      "citation": null,
+      "answer_error": null,
+      "oracle_answer": null,
+      "oracle_hit": null,
+      "oracle_error": null,
+      "rewritten": ""
+    }
+  ]
+}
