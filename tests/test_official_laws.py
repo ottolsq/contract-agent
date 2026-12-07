@@ -32,3 +32,44 @@ def test_parses_official_docx(tmp_path):
         "中华人民共和国境内的企业适用本法。\n国家机关、事业单位适用本法。"
     )
     assert articles[2].article_no == 7
+
+
+def test_official_wins_over_mirror_for_the_same_law(tmp_path):
+    """P2-5：能拿官方就拿官方——同名法律出现两次时，镜像版本必须被丢弃。"""
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    from contract_agent.laws import Article
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "import_official_laws.py"
+    spec = importlib.util.spec_from_file_location("import_official_laws", script)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["import_official_laws"] = module
+    spec.loader.exec_module(module)
+
+    def make(law: str, number: int, source: str) -> Article:
+        return Article(
+            law=law,
+            article=f"第{number}条",
+            article_no=number,
+            chapter="",
+            text=f"{law}正文",
+            source=source,
+            domain="tech",
+        )
+
+    official = [make("计算机软件保护条例", 11, "official.docx")]
+    fallback = [
+        make("计算机软件保护条例", 11, "mirror.md"),
+        make("计算机软件保护条例", 13, "mirror.md"),
+        make("工资支付暂行规定", 1, "mirror.md"),
+    ]
+
+    composed = module.compose(official, fallback)
+
+    assert [(item.law, item.article_no) for item in composed] == [
+        ("工资支付暂行规定", 1),
+        ("计算机软件保护条例", 11),
+    ]
+    assert composed[-1].source == "official.docx"

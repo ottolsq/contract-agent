@@ -338,8 +338,8 @@ uv run streamlit run ui/app.py
 
 ## 收录的法规
 
-主要来源：[国家法律法规数据库 flk.npc.gov.cn](https://flk.npc.gov.cn/)（搜索入口：https://flk.npc.gov.cn/search），官方 DOCX 手动下载后由 `scripts/import_official_laws.py` 导入，覆盖 17 部、1887 条。
-镜像补充：[LawRefBook/Laws](https://github.com/LawRefBook/Laws)，用于官方库未纳入的两部:《工资支付暂行规定》（20 条）与《计算机软件保护条例》（33 条，2013-01-30 修订版，由 `scripts/add_mirror_law.py` 并入）。
+主要来源：[国家法律法规数据库 flk.npc.gov.cn](https://flk.npc.gov.cn/)（搜索入口：https://flk.npc.gov.cn/search），官方 DOCX 由 `scripts/import_official_laws.py` 导入，覆盖 **18 部、1920 条**；官方 DOCX 缺失时该法整体沿用镜像数据。
+镜像补充：[LawRefBook/Laws](https://github.com/LawRefBook/Laws)，仅用于官方库未纳入的《工资支付暂行规定》（20 条，部门规范性文件）。
 法律法规属于公有领域（依据《著作权法》第五条）。
 共 **19 部、1940 条**，每部条号连续、无缺条。
 
@@ -444,7 +444,7 @@ uv run pytest
 
 CI 在 push 与 PR 上跑同样三件事：`uv sync --frozen`（lock 不一致直接失败）、`pytest`（内含 ruff 门禁）、`scripts/check_status.py` 与 `scripts/check_code.py`。
 
-531 个用例，分三十六类：
+532 个用例，分三十六类：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性——v1 冻结为 30 条；v2 为 100 条且**完整包含 v1 未漂移**、`source` 标注 30/70、领域分布、期望法条存在性

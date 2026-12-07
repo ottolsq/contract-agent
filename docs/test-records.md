@@ -911,10 +911,10 @@ L1 只证明"条号存在、摘录逐字对得上"；L2 问的是"这条法条�
 
 | 步骤 | 做法 |
 |---|---|
-| 来源 | 镜像 [LawRefBook/Laws](https://github.com/LawRefBook/Laws) 的 `行政法规/计算机软件保护条例(2013-01-30).md`（官方库未纳入，与《工资支付暂行规定》同一条路径） |
-| 获取 | `scripts/fetch_laws.py` 的 SOURCES 增加一行；下载到 `data/raw/`（不入库） |
-| 解析 | 复用 `parse_law_markdown`；新写 `scripts/add_mirror_law.py` 做幂等合并（同名法律先替换再排序），避免手工拼接 JSONL |
-| 领域 | `LAW_KEYWORDS` 加「计算机软件」（否则 `load_articles` 会静默跳过这份 Markdown）、`TECH_LAW_KEYWORDS` 加「计算机软件保护条例」（否则归错域） |
+| 来源 | **官方** [国家法律法规数据库](https://flk.npc.gov.cn/detail?id=ff8080816f3cbb3c016f404be4af02ad) 的 DOCX（经 `/law-search/download/pc?format=docx&bbbs=...` 取得），由 `import_official_laws.py` 导入 |
+| 获取 | 官方接口`/law-search/search/flfgDetails` 查 id，`/law-search/download/pc` 取 DOCX 存入 `../laws/`（源文件不入库，与其余 17 部一致） |
+| 解析 | 复用 `parse_law_docx`：33 条、条号 1–33 连续无缺；领域 tech |
+| 领域 | `TECH_LAW_KEYWORDS` 加「计算机软件保护条例」（否则 33 条会归到 civil 域） |
 | 索引 | `build_index.py --rebuild`：1907 → 1940 条，tech 域 318 → 351 条 |
 
 **检索验证**（补完当场跑的）：
@@ -934,9 +934,23 @@ L1 只证明"条号存在、摘录逐字对得上"；L2 问的是"这条法条�
 | MRR | 0.7326 | 0.7319（−0.0007） |
 | 未召回 | 6 | 7 |
 
-Recall 没变；未召回 6 → 7 是**排名边界效应**：候选多了 33 条，原先排在第 11–20 名的一道题被挤出 top-20。这不是退步，但也不该说"毫无影响"——记录保留这两个数字。新基线报告：`reports/2026-12-07-203211-eval_v2.json`。
+Recall 没变；未召回 6 → 7 是**排名边界效应**：候选多了 33 条，原先排在第 11–20 名的一道题被挤出 top-20。这不是退步，但也不该说"毫无影响"——记录保留这两个数字。新基线报告：`reports/2026-12-07-203920-eval_v2.json`。
 
 **未补的**：台账还提到劳动争议司法解释、公司法。这次只补了被点名的软件条例；其余按"按需补"的原则留待评测暴露问题再加——README「未收录的法规及原因」里已有对应说明。
+
+**补充：为什么一开始用错了源（同日修正）**
+
+第一版是把《计算机软件保护条例》从 LawRefBook 镜像并进去的，理由是"《工资支付暂行规定》也是这么来的"。这个理由不成立：
+
+- 官方库**有**这部法规（行政法规栏目，id `ff8080816f3cbb3c016f404be4af02ad`）；
+- 项目自己的规矩是"官方 DOCX 为主、镜像只补官方库没有的"；
+- `工资支付暂行规定` 走镜像是**因为它确实不在官方库**（部门规范性文件），不是因为"顺手"。
+
+也就是说：不是拿不到官方文件，是**没去查**。修正过程：官方接口 `/law-search/search/flfgDetails` 查元数据 → `/law-search/download/pc?format=docx&bbbs=...` 取 DOCX 存入 `../laws/` → `import_official_laws.py --source ../laws`（官方优先、同名法律丢弃镜像副本，这条优先级现在由 `compose()` 承担并有单测）→ 重建索引 → 重测基线。
+
+**修正后**：语料仍是 1940 条 / 19 部（官方 18 部 1920 条 + 镜像 1 部 20 条），`计算机软件保护条例` 的 source 变为 `..\laws\计算机软件保护条例_20130130.docx`；v2 基线不变（Recall 0.8348、MRR 0.7319），说明官方文本与镜像文本在检索上等价——**但来源合规性不同**，这才是要改的地方。
+
+教训写进 `scripts/add_mirror_law.py` 的说明里：用镜像之前先查官方库。
 
 ### 已知缺陷
 

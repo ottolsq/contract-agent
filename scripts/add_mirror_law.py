@@ -1,13 +1,16 @@
 """把一部镜像来源的法律（Markdown）并入条文级 JSONL。
 
-为什么单独一个脚本：官方 DOCX 由 import_official_laws.py 负责；镜像补充的法规
-（如《工资支付暂行规定》《计算机软件保护条例》）没有官方 DOCX，走这里。
+为什么单独一个脚本：官方 DOCX 由 import_official_laws.py 负责；官方库**没有**的
+法规（如部门规范性文件《工资支付暂行规定》）才走镜像，用这里合并。
+
+⚠️ 用之前先查官方库：能拿到官方 DOCX 就用官方，镜像只是兜底
+（P2-5 的教训——曾对《计算机软件保护条例》跳过官方渠道直接用镜像）。
 
 幂等：同一部法律的旧条目会先被替换，重复执行不会产生重复条文。
 
 用法：
     uv run python scripts/add_mirror_law.py \
-        --markdown data/raw/LawRefBook/行政法规/计算机软件保护条例(2013-01-30).md
+        --markdown data/raw/LawRefBook/行政法规/工资支付暂行规定(1994-12-06).md
 """
 
 from __future__ import annotations

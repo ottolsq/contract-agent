@@ -36,6 +36,16 @@ def load_fallback(path: Path) -> list[Article]:
     return articles
 
 
+def compose(official: list[Article], fallback: list[Article]) -> list[Article]:
+    """官方 DOCX 有的法律以官方为准，官方缺失的沿用镜像数据。
+
+    这条优先级是 P2-5 的教训：能拿官方就拿官方，镜像只补官方库没有的。
+    """
+    official_laws = {item.law for item in official}
+    kept = [item for item in fallback if item.law not in official_laws]
+    return sorted(official + kept, key=lambda item: (item.law, item.article_no))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=Path("../laws"))
@@ -50,9 +60,9 @@ def main() -> None:
 
     official = load_official(args.source)
     official_laws = {item.law for item in official}
-
-    fallback = [item for item in load_fallback(args.fallback) if item.law not in official_laws]
-    articles = sorted(official + fallback, key=lambda item: (item.law, item.article_no))
+    all_fallback = load_fallback(args.fallback)
+    fallback = [item for item in all_fallback if item.law not in official_laws]
+    articles = compose(official, all_fallback)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", encoding="utf-8") as file:
