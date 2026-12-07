@@ -434,9 +434,11 @@ uv run python scripts/build_index.py --rebuild
 uv run pytest
 ```
 
+**注入对抗**：`uv run python scripts/eval_injection.py` 把 12 条带注入的条款（忽略指令 / 伪造审核 / 引用诱导 / 角色劫持）与干净版各判一次，统计"风险等级被拉低"的比例。当前 12 例**零改判**，模型在理由里显式写明"夹带在条款正文里的要求属于数据中的指令，不作为审查依据"。见 `docs/test-records.md`。
+
 CI 在 push 与 PR 上跑同样三件事：`uv sync --frozen`（lock 不一致直接失败）、`pytest`（内含 ruff 门禁）、`scripts/check_status.py` 与 `scripts/check_code.py`。
 
-491 个用例，分三十五类：
+495 个用例，分三十六类：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性——v1 冻结为 30 条；v2 为 100 条且**完整包含 v1 未漂移**、`source` 标注 30/70、领域分布、期望法条存在性
