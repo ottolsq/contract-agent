@@ -459,6 +459,8 @@ def _render_live_run(report: dict[str, Any]) -> None:
         rank_depth=int(config.get("rank_depth") or 20),
         retrieval_mode=config.get("retrieval_mode"),
         hybrid_bm25_weight=float(weight) if isinstance(weight, (int, float)) else None,
+        # 历史报告没有这个键 ⇒ 当时关闭；显式传 off，别让子进程读 .env 的当前值
+        query_rewrite=config.get("query_rewrite") or "off",
     )
     st.markdown(
         f'<div style="font-size:.86rem;color:{T.MUTE};margin-bottom:.5rem">'

@@ -53,6 +53,7 @@ CONFIG_LABELS = {
     "rank_depth": "排名深度",
     "retrieval_mode": "检索模式",
     "hybrid_bm25_weight": "BM25 权重",
+    "query_rewrite": "查询改写",
     "generated_at": "生成时间",
     "classify_policy": "分类策略",
 }

@@ -81,6 +81,9 @@ class RunSpec:
     # 有值时必须显式传给子进程，否则重跑用的不是同一组实验条件
     retrieval_mode: str | None = None
     hybrid_bm25_weight: float | None = None
+    # 查询改写口径。历史报告缺这个键说明当时是关的，调用方应显式传 "off"
+    # 复现原条件，不要让子进程去读 .env 的当前值
+    query_rewrite: str | None = None
 
     def to_args(self) -> list[str]:
         args = [
@@ -100,6 +103,8 @@ class RunSpec:
             args += ["--retrieval-mode", self.retrieval_mode]
         if self.hybrid_bm25_weight is not None:
             args += ["--hybrid-bm25-weight", f"{self.hybrid_bm25_weight:g}"]
+        if self.query_rewrite:
+            args += ["--query-rewrite", self.query_rewrite]
         return args
 
 

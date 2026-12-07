@@ -368,3 +368,16 @@ def test_cache_does_not_grow_without_bound(tmp_path, monkeypatch):
         store.load(run)
 
     assert len(store._CACHE) <= 2
+
+
+def test_config_rows_show_query_rewrite(tmp_path):
+    """报告抬头要能看出这份结果是 fuse 还是 off（P2-19）。"""
+    path = tmp_path / "2026-12-07-120000-eval_v2.json"
+    report = _report()
+    report["config"]["query_rewrite"] = "fuse"
+    path.write_text(json.dumps(report), encoding="utf-8")
+
+    rows = store.config_rows(store.load(store.discover(tmp_path)[0]))
+
+    assert ("查询改写", "fuse") in rows
+

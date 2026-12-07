@@ -225,3 +225,26 @@ def test_cleanup_stale_also_removes_legacy_shared_files(tmp_path):
 
     assert eval_runner.cleanup_stale(tmp_path) == 1
     assert not legacy.exists()
+
+
+def test_run_spec_carries_query_rewrite(tmp_path):
+    """按历史配置重跑时必须带上查询改写口径（P2-19）。"""
+    spec = eval_runner.RunSpec(
+        dataset=tmp_path / "eval.jsonl",
+        reports_dir=tmp_path / "reports",
+        query_rewrite="fuse",
+    )
+    command = eval_runner.build_command(
+        "python", tmp_path / "evaluate.py", spec, tmp_path / "progress.jsonl"
+    )
+    assert "--query-rewrite" in command
+    assert command[command.index("--query-rewrite") + 1] == "fuse"
+
+
+def test_run_spec_omits_query_rewrite_when_unset(tmp_path):
+    spec = eval_runner.RunSpec(dataset=tmp_path / "d.jsonl", reports_dir=tmp_path / "r")
+    command = eval_runner.build_command(
+        "python", tmp_path / "evaluate.py", spec, tmp_path / "p.jsonl"
+    )
+    assert "--query-rewrite" not in command
+
