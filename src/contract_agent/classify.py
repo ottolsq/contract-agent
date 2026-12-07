@@ -29,7 +29,7 @@ from .prompts import build_classify_messages
 
 VALID_TYPES = ("internal", "external")
 FALLBACK_TYPE = "all"
-POLICY = "规则冲突才降级；置信度只记录"
+POLICY = "规则只记录、默认不否决；模型不可用才降级；置信度只记录"
 
 INTERNAL_KEYWORDS = (
     "劳动合同",
@@ -82,6 +82,7 @@ class ClassifyResult:
     rule_type: str | None
     rule_hits: tuple[str, ...]
     fallback: bool
+    rule_conflict: bool = False  # 规则与模型判断不一致（是否否决见配置）
 
 
 def rule_classify(text: str) -> tuple[str | None, tuple[str, ...]]:
@@ -196,7 +197,8 @@ async def classify(
             model_type=None,
             confidence=confidence,
         )
-    if rule_type is not None and rule_type != model_type:
+    conflict = rule_type is not None and rule_type != model_type
+    if conflict and settings.classify_rule_veto:
         return _fallback(
             f"规则指向 {rule_type}，模型判断 {model_type}，判据冲突",
             rule_type=rule_type,
@@ -204,6 +206,12 @@ async def classify(
             model_type=model_type,
             confidence=confidence,
         )
+
+    if conflict:
+        # 规则只当提示：冲突记进理由，交给模型判断。
+        # 实测依据见 docs/test-records.md（2 次冲突模型全对，规则全错）。
+        note = f"规则指向 {rule_type}，与模型判断冲突，按模型结果"
+        reason = f"{reason}（{note}）" if reason else note
 
     return ClassifyResult(
         contract_type=model_type,
@@ -213,4 +221,5 @@ async def classify(
         rule_type=rule_type,
         rule_hits=rule_hits,
         fallback=False,
+        rule_conflict=conflict,
     )

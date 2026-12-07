@@ -108,3 +108,16 @@ async def test_classify_all_degrades_on_single_failure(monkeypatch):
     assert pairs[1][1].contract_type == "all"
     assert pairs[1][1].fallback is True
     assert "RuntimeError" in pairs[1][1].reason
+
+
+def test_classify_policy_is_part_of_comparability():
+    """改了分类策略，两次分类评测不能当同配置回归（P2-8）。"""
+    from contract_agent.evaluation import CONFIG_KEYS, compare_reports
+
+    old = {"config": {"dataset": "d", "mode": "classify", "classify_policy": "规则冲突才降级"}}
+    new = {"config": {"dataset": "d", "mode": "classify", "classify_policy": "规则只记录、默认不否决"}}
+
+    assert "classify_policy" in CONFIG_KEYS
+    comparison = compare_reports(old, new)
+    assert comparison["comparable"] is False
+    assert "classify_policy" in comparison["reason"]

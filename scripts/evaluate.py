@@ -390,6 +390,7 @@ def _run_classify(
                 "model_type": result.model_type,
                 "rule_type": result.rule_type,
                 "rule_hits": list(result.rule_hits),
+                "rule_conflict": result.rule_conflict,
                 "reason": result.reason,
             }
             for question, result in pairs

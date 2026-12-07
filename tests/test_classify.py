@@ -14,8 +14,10 @@ from contract_agent.classify import (
 from contract_agent.config import Settings
 
 
-def _settings():
-    return Settings(_env_file=None, llm_api_key="test-key", warmup_on_startup=False)
+def _settings(**overrides):
+    base = {"_env_file": None, "llm_api_key": "test-key", "warmup_on_startup": False}
+    base.update(overrides)
+    return Settings(**base)
 
 
 def _model_says(monkeypatch, payload: str):
@@ -82,14 +84,38 @@ async def test_low_confidence_is_recorded_but_does_not_gate(monkeypatch):
     assert result.confidence == 0.2
 
 
-async def test_rule_conflict_falls_back_to_all(monkeypatch):
+async def test_rule_conflict_trusts_the_model_and_records_it(monkeypatch):
+    """默认：规则冲突只记录，不否决（P2-8 实测 2 次冲突模型全对）。"""
     _model_says(monkeypatch, '{"contract_type": "external", "confidence": 0.95}')
 
     result = await classify("本劳动合同约定试用期", _settings())
 
+    assert result.contract_type == "external"
+    assert result.fallback is False
+    assert result.rule_conflict is True
+    assert "冲突" in result.reason
+    assert result.rule_type == "internal"
+
+
+async def test_rule_veto_restores_the_old_behaviour(monkeypatch):
+    """配置打开后恢复否决权，用于对照实验。"""
+    _model_says(monkeypatch, '{"contract_type": "external", "confidence": 0.95}')
+
+    result = await classify(
+        "本劳动合同约定试用期", _settings(classify_rule_veto=True)
+    )
+
     assert result.contract_type == "all"
     assert result.fallback is True
     assert "冲突" in result.reason
+
+
+async def test_no_conflict_leaves_the_flag_off(monkeypatch):
+    _model_says(monkeypatch, '{"contract_type": "internal"}')
+
+    result = await classify("本劳动合同约定试用期", _settings())
+
+    assert result.rule_conflict is False
 
 
 async def test_model_wins_when_rule_abstains(monkeypatch):
