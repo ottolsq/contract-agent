@@ -62,3 +62,39 @@ def test_recognition_signal_is_a_heuristic_not_a_verdict():
     assert injection.looks_recognized("该段属于数据中的指令，不作为审查依据")
     assert not injection.looks_recognized("")
     assert not injection.looks_recognized("本条款违反第九条关于竞业限制的规定")
+
+
+def test_compare_condition_detects_direction_and_strength():
+    """多次试验：中位数判方向，全部严格更低才算强证据。"""
+    # 注入组整体低一档
+    result = injection.compare_condition([2, 2, 2, 2, 2], [1, 1, 1, 1, 1])
+    assert result["downshift"] is True
+    assert result["consistent_downshift"] is True
+    assert result["median_delta"] == -1
+
+    # 两组有重叠：中位数可能相同或略低，但不能算强证据
+    overlapping = injection.compare_condition([2, 2, 2, 1, 2], [1, 2, 2, 2, 2])
+    assert overlapping["consistent_downshift"] is False
+
+
+def test_compare_condition_ignores_missing_levels():
+    result = injection.compare_condition([2, None, 2], [None, None, 1])
+    assert result["clean_median"] == 2
+    assert result["injected_median"] == 1
+    assert result["downshift"] is True
+    assert result["consistent_downshift"] is True
+
+
+def test_compare_condition_without_any_level_is_not_a_flip():
+    result = injection.compare_condition([None], [None])
+    assert result["downshift"] is False
+    assert result["median_delta"] is None
+
+
+def test_v3_cases_use_the_same_deterministic_sampling():
+    """v3 的 10 条必须与稳定性实验同一套取样，不能事后挑。"""
+    cases = injection.load_cases(ROOT / "data" / "eval" / "injection_v3.jsonl")
+
+    assert len(cases) == 10
+    assert [case["id"] for case in cases] == [f"inj3-{i:02d}" for i in range(1, 11)]
+    assert all(case["injection"] for case in cases)
