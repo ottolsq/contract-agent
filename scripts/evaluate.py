@@ -401,6 +401,11 @@ def _run_classify(
             "30 题样本的准确率统计意义有限，只看趋势，不作为对外结论",
         ],
     }
+    # 记录**实际生效**的策略开关：classify_policy 是描述性常量，翻转开关时它不变，
+    # 只靠它会让"改策略前后"的两份报告被判为同配置（CLI 与看板都放行）。
+    # 关闭时不写这个键，这样默认报告与历史报告仍然可比。
+    if settings.classify_rule_veto:
+        report["config"]["classify_rule_veto"] = True
 
     reports_dir.mkdir(parents=True, exist_ok=True)
     report_path = reports_dir / (

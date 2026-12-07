@@ -1,6 +1,7 @@
 """分类评测：准确率、降级率、域过滤丢失、混淆矩阵。"""
 
 import importlib.util
+import json
 from pathlib import Path
 
 from contract_agent.classify import ClassifyResult
@@ -121,3 +122,110 @@ def test_classify_policy_is_part_of_comparability():
     comparison = compare_reports(old, new)
     assert comparison["comparable"] is False
     assert "classify_policy" in comparison["reason"]
+
+
+def _write_fixtures(tmp_path: Path) -> tuple[Path, Path]:
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    corpus = tmp_path / "laws.jsonl"
+    corpus.write_text(
+        json.dumps(
+            {
+                "law": LABOR_KEY[0],
+                "article": "第二十四条",
+                "article_no": LABOR_KEY[1],
+                "chapter": "第四章",
+                "text": "竞业限制期限不得超过二年。",
+                "domain": "labor",
+                "source": "test",
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    dataset = tmp_path / "eval.jsonl"
+    dataset.write_text(
+        json.dumps(
+            {
+                "id": "labor-01",
+                "question": "竞业限制最长几年？",
+                "contract_type": "internal",
+                "expected_articles": [{"law": LABOR_KEY[0], "article_no": LABOR_KEY[1]}],
+                "note": "test",
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return dataset, corpus
+
+
+def _run_classify_cli(tmp_path, monkeypatch, **settings_overrides) -> dict:
+    from contract_agent.config import Settings
+
+    dataset, corpus = _write_fixtures(tmp_path)
+    reports = tmp_path / "reports"
+
+    async def fake_classify(text, settings):
+        return ClassifyResult(
+            contract_type="internal",
+            model_type="internal",
+            confidence=0.9,
+            reason="test",
+            rule_type=None,
+            rule_hits=(),
+            fallback=False,
+        )
+
+    monkeypatch.setattr(evaluate, "classify", fake_classify)
+    base = {"_env_file": None, "llm_api_key": "test-key", "warmup_on_startup": False}
+    base.update(settings_overrides)
+    monkeypatch.setattr(evaluate, "get_settings", lambda: Settings(**base))
+
+    code = evaluate.main(
+        [
+            "--mode",
+            "classify",
+            "--dataset",
+            str(dataset),
+            "--corpus",
+            str(corpus),
+            "--reports-dir",
+            str(reports),
+            "--no-compare",
+        ]
+    )
+    assert code == 0
+    report_files = list(reports.glob("*.json"))
+    assert len(report_files) == 1
+    return json.loads(report_files[0].read_text(encoding="utf-8"))
+
+
+def test_rule_veto_is_recorded_only_when_enabled(tmp_path, monkeypatch):
+    """描述性常量翻转开关时不变，所以必须记录生效开关本身（回归：曾因此被当成同配置）。"""
+    off_report = _run_classify_cli(tmp_path / "off", monkeypatch)
+    on_report = _run_classify_cli(tmp_path / "on", monkeypatch, classify_rule_veto=True)
+
+    assert "classify_rule_veto" not in off_report["config"]
+    assert on_report["config"]["classify_rule_veto"] is True
+
+
+def test_switching_rule_veto_makes_reports_incomparable():
+    """CLI 与看板共用 CONFIG_KEYS：翻转开关的两份报告必须拒绝比较。"""
+    from contract_agent.evaluation import compare_reports
+
+    off_report = {"config": {"dataset": "d", "mode": "classify", "classify_policy": "同一串描述"}}
+    on_report = {
+        "config": {
+            "dataset": "d",
+            "mode": "classify",
+            "classify_policy": "同一串描述",
+            "classify_rule_veto": True,
+        }
+    }
+
+    comparison = compare_reports(off_report, on_report)
+
+    assert comparison["comparable"] is False
+    assert "classify_rule_veto" in comparison["reason"]

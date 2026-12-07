@@ -381,3 +381,17 @@ def test_config_rows_show_query_rewrite(tmp_path):
 
     assert ("查询改写", "fuse") in rows
 
+
+
+def test_dashboard_rejects_comparison_across_classify_policies(tmp_path):
+    """看板的可比性判据与 CLI 共用 CONFIG_KEYS，翻转规则否决后必须不可比。"""
+    old = _report()
+    old["config"] = {**old["config"], "mode": "classify"}
+    new = _report()
+    new["config"] = {**new["config"], "mode": "classify", "classify_rule_veto": True}
+
+    comparable, mismatched = store.is_comparable(old, new)
+
+    assert comparable is False
+    assert "classify_rule_veto" in mismatched
+

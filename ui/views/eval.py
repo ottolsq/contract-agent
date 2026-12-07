@@ -537,7 +537,7 @@ def _render_classify(report: dict[str, Any], deltas: dict[str, float]) -> None:
               na=metrics.get("decided_accuracy") is None,
               foot=f"剔除降级后的 {metrics.get('decided')} 题"),
         T.Kpi("降级率", f"{float(metrics.get('fallback_rate') or 0):.1%}",
-              foot="判据冲突时降级为全领域"),
+              foot="模型不可用或输出无法解析时降级为全领域"),
         T.Kpi("域过滤丢失", str(len(metrics.get("lost_questions") or [])),
               foot="期望法条落在被过滤掉的领域"),
     ]

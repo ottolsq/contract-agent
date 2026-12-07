@@ -464,3 +464,5 @@ def test_report_notes_the_risk_level_variance(monkeypatch):
     html = " ".join(str(item.value) for item in at.markdown)
     assert "单次判定结果" in html
     assert "相邻档" in html
+    # 旧文案给过"跨两档才算实质差异"的通用阈值，实验没验证过，不能再用
+    assert "跨两档" not in html
