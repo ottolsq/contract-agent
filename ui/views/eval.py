@@ -527,7 +527,16 @@ def _render_live_run(report: dict[str, Any]) -> None:
 
 def _render_classify(report: dict[str, Any], deltas: dict[str, float]) -> None:
     metrics = report.get("metrics") or {}
-    st.markdown(_section("核心指标", meta="分类评测"), unsafe_allow_html=True)
+    # 报告记录了实际生效的规则否决开关：开启时"判据冲突"也会降级，
+    # 所以脚注必须按这份报告的策略解释，不能一律按默认策略说（曾因此误导对照实验）
+    rule_veto = bool((report.get("config") or {}).get("classify_rule_veto"))
+    fallback_foot = (
+        "规则与模型冲突，或模型不可用时降级为全领域"
+        if rule_veto
+        else "模型不可用或输出无法解析时降级为全领域"
+    )
+    policy_meta = "分类评测 · 规则否决已开启" if rule_veto else "分类评测 · 规则只记录"
+    st.markdown(_section("核心指标", meta=policy_meta), unsafe_allow_html=True)
     items = [
         T.Kpi("准确率", f"{float(metrics.get('accuracy') or 0):.1%}",
               delta=_delta_of(deltas, "accuracy"), delta_unit="pt",
@@ -537,7 +546,7 @@ def _render_classify(report: dict[str, Any], deltas: dict[str, float]) -> None:
               na=metrics.get("decided_accuracy") is None,
               foot=f"剔除降级后的 {metrics.get('decided')} 题"),
         T.Kpi("降级率", f"{float(metrics.get('fallback_rate') or 0):.1%}",
-              foot="模型不可用或输出无法解析时降级为全领域"),
+              foot=fallback_foot),
         T.Kpi("域过滤丢失", str(len(metrics.get("lost_questions") or [])),
               foot="期望法条落在被过滤掉的领域"),
     ]

@@ -125,6 +125,7 @@ def _classify_report() -> dict:
 
 
 def _write(directory: Path, name: str, payload: dict) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
     (directory / name).write_text(
         json.dumps(payload, ensure_ascii=False), encoding="utf-8"
     )
@@ -253,3 +254,41 @@ def test_broken_report_is_isolated_and_named(tmp_path, monkeypatch):
     assert "Recall micro" in html
     assert "无法解析" in html
     assert "2026-11-23-090000-eval_v2.json" in html
+
+
+def test_classify_report_explains_the_policy_that_actually_ran(tmp_path, monkeypatch):
+    """看板脚注要按报告记录的规则否决开关解释降级原因（回归：曾一律按默认策略说）。"""
+    default = _classify_report()
+    veto = _classify_report()
+    veto["config"] = {**veto["config"], "classify_rule_veto": True}
+
+    default_at = _run(
+        tmp_path / "default",
+        monkeypatch,
+        {"2026-11-21-181052-eval_v1-classify.json": default},
+    )
+    veto_at = _run(
+        tmp_path / "veto",
+        monkeypatch,
+        {"2026-11-21-181052-eval_v1-classify.json": veto},
+    )
+
+    default_html = _markdown(default_at)
+    veto_html = _markdown(veto_at)
+
+    assert "模型不可用或输出无法解析时降级为全领域" in default_html
+    assert "规则与模型冲突" in veto_html
+    assert "规则否决已开启" in veto_html
+
+
+def test_classify_report_shows_the_rule_veto_in_the_header(tmp_path, monkeypatch):
+    veto = _classify_report()
+    veto["config"] = {**veto["config"], "classify_rule_veto": True}
+
+    at = _run(
+        tmp_path,
+        monkeypatch,
+        {"2026-11-21-181052-eval_v1-classify.json": veto},
+    )
+
+    assert "规则否决" in _markdown(at)

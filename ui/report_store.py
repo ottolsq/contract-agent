@@ -56,6 +56,7 @@ CONFIG_LABELS = {
     "query_rewrite": "查询改写",
     "generated_at": "生成时间",
     "classify_policy": "分类策略",
+    "classify_rule_veto": "规则否决",
 }
 
 RETRIEVAL_METRICS: tuple[tuple[str, str], ...] = (

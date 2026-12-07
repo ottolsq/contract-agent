@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -320,18 +321,25 @@ def test_trend_ignores_runs_with_a_different_config(tmp_path):
 
 
 def test_rewritten_report_is_read_fresh_without_clear_cache(tmp_path):
-    """同一秒内重写报告也要读到新内容：缓存键带纳秒 mtime 与大小（P2-16）。"""
+    """重写报告后要读到新内容：缓存键带 mtime 与大小（P2-16）。
+
+    这里显式把 mtime 推到未来，而不是"写完立刻读"——两次写入可能落在同一个
+    系统时间片内（Windows 约 15ms），mtime 相同且内容等长时签名不变，
+    测出来的就是文件系统分辨率而不是缓存逻辑。
+    """
     path = tmp_path / "2026-11-15-120000-eval_v2.json"
     path.write_text(json.dumps(_report(recall=0.5)), encoding="utf-8")
     run = store.discover(tmp_path)[0]
 
     first = store.load(run)
-    # 立刻重写：秒级 mtime 可能相同，旧实现必须靠 clear_cache() 才看得到
-    path.write_text(json.dumps(_report(recall=0.9)), encoding="utf-8")
+
+    path.write_text(json.dumps(_report(recall=0.95)), encoding="utf-8")
+    later = path.stat().st_mtime_ns + 1_000_000_000
+    os.utime(path, ns=(later, later))
     second = store.load(run)
 
     assert first["metrics"]["recall_micro"] == 0.5
-    assert second["metrics"]["recall_micro"] == 0.9
+    assert second["metrics"]["recall_micro"] == 0.95
 
 
 def test_unreadable_report_is_parsed_once(tmp_path, monkeypatch):
