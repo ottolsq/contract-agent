@@ -109,3 +109,29 @@ def test_keeps_multi_paragraph_article_together():
     assert len(articles) == 2
     assert articles[0].text == "第一款内容。\n第二款内容。"
     assert articles[1].text == "下一条内容。"
+
+
+def test_software_regulation_maps_to_tech_domain():
+    """P2-5：补入《计算机软件保护条例》后必须归到 tech 域，否则检索永远看不到它。"""
+    markdown = """# 计算机软件保护条例
+
+## 第一章 总则
+
+第九条 软件著作权属于软件开发者，本条例另有规定的除外。
+
+第十三条 自然人在法人或者其他组织中任职期间所开发的软件，著作权由该法人或者其他组织享有。
+"""
+
+    articles = parse_law_markdown(markdown)
+
+    assert articles[0].law == "计算机软件保护条例"
+    assert articles[0].domain == "tech"
+    assert [article.article_no for article in articles] == [9, 13]
+
+
+def test_law_keywords_cover_the_software_regulation():
+    """load_articles 用关键词挑文件，漏了它就会静默跳过这份 Markdown。"""
+    from contract_agent.laws import LAW_KEYWORDS, TECH_LAW_KEYWORDS
+
+    assert any("计算机软件" in keyword for keyword in LAW_KEYWORDS)
+    assert "计算机软件保护条例" in TECH_LAW_KEYWORDS
