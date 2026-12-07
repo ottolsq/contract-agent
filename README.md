@@ -53,7 +53,8 @@
 ```text
 POST /api/review/stream            整份合同审查
         │
-        ├─ classify          规则先验 + 模型判断；判据冲突或输出非法时降级为 all
+        ├─ classify          规则先验 + 模型判断；模型不可用或输出非法时降级为 all
+        │                    （开启规则否决时，判据冲突也降级；默认只记录冲突）
         │
         ├─ split_clauses     第X条 / 一、 / 1. 三种编号；编号必须严格递增才采信
         │                    保留 [start, end) offset，便于回溯原文
@@ -442,7 +443,7 @@ uv run pytest
 
 CI 在 push 与 PR 上跑同样三件事：`uv sync --frozen`（lock 不一致直接失败）、`pytest`（内含 ruff 门禁）、`scripts/check_status.py` 与 `scripts/check_code.py`。
 
-517 个用例，分三十六类：
+519 个用例，分三十六类：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性——v1 冻结为 30 条；v2 为 100 条且**完整包含 v1 未漂移**、`source` 标注 30/70、领域分布、期望法条存在性

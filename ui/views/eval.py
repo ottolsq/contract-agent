@@ -525,17 +525,38 @@ def _render_live_run(report: dict[str, Any]) -> None:
     st.session_state["eval_jump_latest"] = True
     st.rerun()
 
+def _classify_policy_note(report: dict[str, Any]) -> tuple[str, str]:
+    """返回 (分区标签, 降级脚注)。
+
+    优先读报告里显式记录的开关；**缺字段不等于"关闭"**——仓库里就有改策略之前
+    归档的报告，它们按"冲突降级"跑完，却没有这个字段。所以缺字段时按当时的
+    策略描述推断，认不出来就中性表述，不断言策略。
+    """
+    config = report.get("config") or {}
+    veto = config.get("classify_rule_veto")
+    policy = str(config.get("classify_policy") or "")
+
+    if veto is True:
+        return "分类评测 · 规则否决已开启", "规则与模型冲突，或模型不可用时降级为全领域"
+    if veto is False:
+        return "分类评测 · 规则只记录", "模型不可用或输出无法解析时降级为全领域"
+
+    # 历史报告：开关字段还不存在，按 classify_policy 当时的写法判断。
+    # 只认"不否决"这个新写法里的关键词——"只记录"不能当判据：
+    # 旧串"规则冲突才降级；置信度只记录"里也有"只记录"。
+    if "不否决" in policy:
+        return "分类评测 · 规则只记录", "模型不可用或输出无法解析时降级为全领域"
+    if "冲突" in policy and "降级" in policy:
+        return (
+            "分类评测 · 规则否决已开启（历史报告）",
+            "规则与模型冲突，或模型不可用时降级为全领域",
+        )
+    return "", "降级原因见报告配置（该报告未记录分类策略开关）"
+
+
 def _render_classify(report: dict[str, Any], deltas: dict[str, float]) -> None:
     metrics = report.get("metrics") or {}
-    # 报告记录了实际生效的规则否决开关：开启时"判据冲突"也会降级，
-    # 所以脚注必须按这份报告的策略解释，不能一律按默认策略说（曾因此误导对照实验）
-    rule_veto = bool((report.get("config") or {}).get("classify_rule_veto"))
-    fallback_foot = (
-        "规则与模型冲突，或模型不可用时降级为全领域"
-        if rule_veto
-        else "模型不可用或输出无法解析时降级为全领域"
-    )
-    policy_meta = "分类评测 · 规则否决已开启" if rule_veto else "分类评测 · 规则只记录"
+    policy_meta, fallback_foot = _classify_policy_note(report)
     st.markdown(_section("核心指标", meta=policy_meta), unsafe_allow_html=True)
     items = [
         T.Kpi("准确率", f"{float(metrics.get('accuracy') or 0):.1%}",

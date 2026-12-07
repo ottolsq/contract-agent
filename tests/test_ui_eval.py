@@ -93,6 +93,8 @@ def _classify_report() -> dict:
             "mode": "classify",
             "llm_model": "deepseek-flash",
             "generated_at": "2026-11-21T18:10:52",
+            # 现代报告一定会写这个描述串；开关关闭时并不写 classify_rule_veto
+            "classify_policy": "规则只记录、默认不否决；模型不可用才降级；置信度只记录",
         },
         "metrics": {
             "questions": 2,
@@ -292,3 +294,43 @@ def test_classify_report_shows_the_rule_veto_in_the_header(tmp_path, monkeypatch
     )
 
     assert "规则否决" in _markdown(at)
+
+
+def test_legacy_classify_report_is_interpreted_by_its_policy_string(tmp_path, monkeypatch):
+    """缺 classify_rule_veto 不等于"关闭"：改策略前的归档报告仍按冲突降级。
+
+    复现 reports/2026-12-07-114441-eval_v1-classify.json 的配置形状。
+    """
+    legacy = _classify_report()
+    legacy["config"] = {
+        **legacy["config"],
+        "classify_policy": "规则冲突才降级；置信度只记录",
+    }
+
+    at = _run(
+        tmp_path,
+        monkeypatch,
+        {"2026-12-07-114441-eval_v1-classify.json": legacy},
+    )
+
+    html = _markdown(at)
+    assert "规则否决已开启（历史报告）" in html
+    assert "规则与模型冲突" in html
+    assert "规则只记录" not in html
+
+
+def test_archived_legacy_report_renders_consistently(tmp_path, monkeypatch):
+    """用仓库里的真实归档再验一次；归档不在（比如克隆时被清掉）就跳过。"""
+    archive = ROOT / "reports" / "2026-12-07-114441-eval_v1-classify.json"
+    if not archive.exists():
+        pytest.skip("归档报告不存在")
+
+    at = _run(
+        tmp_path,
+        monkeypatch,
+        {archive.name: json.loads(archive.read_text(encoding="utf-8"))},
+    )
+
+    html = _markdown(at)
+    assert "规则冲突才降级" in html  # 报告抬头显示的仍是当时的描述
+    assert "规则否决已开启（历史报告）" in html  # 指标区不与之矛盾
