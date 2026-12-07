@@ -453,3 +453,14 @@ def test_report_hides_cost_when_not_configured(monkeypatch):
 
     html = " ".join(str(item.value) for item in at.markdown)
     assert "约 ¥" not in html
+
+
+def test_report_notes_the_risk_level_variance(monkeypatch):
+    """单次判定有 ±1 档波动，界面必须说出来（P2-20）。"""
+    at = _run(monkeypatch, events=[{"report": _report()}])
+    at.text_area[0].input("第一条 甲方付款。")
+    at.button[0].click().run()
+
+    html = " ".join(str(item.value) for item in at.markdown)
+    assert "单次判定结果" in html
+    assert "相邻档" in html

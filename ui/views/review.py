@@ -316,6 +316,17 @@ def _render_report(report: dict[str, Any]) -> None:
             unsafe_allow_html=True,
         )
 
+    # 实测：同一段文本重复判定，60% 的条款风险等级会在相邻档之间浮动
+    # （10 条 × 5 次，见 docs/test-records.md）。不标注的话，用户会把"差一档"
+    # 当成两次审查结论不一致。
+    st.markdown(
+        f'<div style="font-size:.8rem;color:{T.MUTE};margin-top:.35rem">'
+        "风险等级为单次判定结果：同一段文本重复判定时，约 60% 的条款会在相邻档之间浮动一档；"
+        "相邻档位的差异属运行波动，跨两档及以上才值得当作实质差异。"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
     # 未送审数量挂在报告上，追问触发页面重跑后仍然要显示
     if report.get("unreviewed"):
         st.warning(
