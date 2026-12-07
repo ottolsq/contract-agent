@@ -6,14 +6,14 @@
 
 ```bash
 uv sync                                                          # 安装依赖（pyproject + uv.lock）
-uv run pytest                                                    # 全量测试（498 用例）
+uv run pytest                                                    # 全量测试（499 用例）
 uv run python scripts/build_index.py --rebuild                   # 构建法条索引（约 30 秒）
 uv run uvicorn contract_agent.main:app --reload --app-dir src    # 启动服务（默认 8000）
 uv run streamlit run ui/app.py                                   # 启动界面（审查台 / 评测看板 / 检索实验室）
 uv run python scripts/evaluate.py --mode retrieval --fail-under 0.6   # 检索门禁
 uv run python scripts/evaluate.py --mode full --fail-under-l1 0.9     # 引用门禁
 uv run python scripts/evaluate.py --mode classify                     # 分类评测
-uv run python scripts/eval_injection.py                          # 注入对抗评测（真实模型，12 例）
+uv run python scripts/eval_injection.py                          # 注入对抗评测（真实模型；--cases 换数据集）
 uv run python scripts/check_status.py                            # 文档数字与实测一致性（--self-test 只验匹配规则）
 uv run python scripts/check_code.py                              # 代码契约核对（依赖声明 / 配置 / 路由 / 冒烟）
 uv run ruff check .                                              # lint（配置在 pyproject 的 [tool.ruff]）
@@ -25,7 +25,7 @@ uv run ruff check .                                              # lint（配置
 
 不靠"看起来对了"，每条都能执行：
 
-- **改代码**：`uv run pytest` 必须全绿（498 个用例，退出码必须为 0）。受限环境里 `conftest.py` 会自动把 basetemp 与 `tempfile.tempdir` 切到 `data/tmp`，不需要手动处理；**新增失败一律不允许**。
+- **改代码**：`uv run pytest` 必须全绿（499 个用例，退出码必须为 0）。受限环境里 `conftest.py` 会自动把 basetemp 与 `tempfile.tempdir` 切到 `data/tmp`，不需要手动处理；**新增失败一律不允许**。
 - **改界面**：`ui/views/` 下每个页面都要能在 `AppTest` 里无头渲染（`tests/test_ui_views.py` 兜住"模块导入失败却渲染出空页面"的情况）。改视觉同步改 `ui/theme.py` 的 token，不要在页面里写死颜色。
 - **改合同样本或任何文本导入**：先跑
 
