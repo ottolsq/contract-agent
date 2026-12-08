@@ -23,13 +23,14 @@ import sys
 from pathlib import Path
 
 from contract_agent.evaluation import load_corpus_articles
+from contract_agent.laws import MAX_ARTICLE_BY_LAW
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.verify_text_source import (  # noqa: E402
     DEFAULT_MIN_COVERAGE,
     _print,
     read_source,
-    trim_front_matter,
+    trim_to_law_body,
     verify,
 )
 
@@ -72,7 +73,9 @@ def main(argv: list[str] | None = None) -> int:
 
     derived = build_derived(articles)
     try:
-        source = trim_front_matter(read_source(args.source))
+        source = trim_to_law_body(
+            read_source(args.source), max_article=MAX_ARTICLE_BY_LAW.get(args.law)
+        )
     except (OSError, ValueError) as exc:
         print(f"读取源文档失败：{exc}", file=sys.stderr)
         return 2

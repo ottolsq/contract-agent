@@ -203,21 +203,58 @@ def verify(source: str, derived: str, *, min_coverage: float = DEFAULT_MIN_COVER
 # -------------------------------------------------------------------- CLI
 
 
-_HEADING = re.compile(r"^第[一二三四五六七八九十百]+[章条]", re.MULTILINE)
+_ARTICLE_LINE = re.compile(r"^第([一二三四五六七八九十百千万零〇两]+)条")
+_CHAPTER_LINE = re.compile(r"^第[一二三四五六七八九十百千万零〇两]+(?:分)?[编章]")
 
 
-def trim_front_matter(source: str) -> str:
-    """去掉法规标题与公布信息，从第一章/第一条开始比。
+def _article_no(line: str) -> int | None:
+    from contract_agent.laws import chinese_to_int
 
-    法规 DOCX 的结构固定是「标题 → 公布与修订信息 → 第一章/第一条」。
-    标题与公布信息是元数据，不进入条文语料；不显式排除的话，覆盖率会正好
-    差这几个百分点（《计算机软件保护条例》实测 0.9802）。排除范围由这个
-    正则**明确固定**，不是"丢多少算多少"。
-    """
-    match = _HEADING.search(source)
+    match = _ARTICLE_LINE.match(line.strip())
     if match is None:
-        raise ValueError("源文档里找不到「第X章 / 第X条」起点，无法应用前置排除")
-    return source[match.start() :]
+        return None
+    return chinese_to_int(match.group(1))
+
+
+def trim_to_law_body(source: str, *, max_article: int | None = None) -> str:
+    """裁到条文正文，口径固定为三条：
+
+    1. **起点**：第一条所在行之前最近的编/章标题。法规 DOCX 常有目录
+       （"目录"后先列一遍章节），直接取第一个"第X章"会从目录里开始比，
+       实测《个人信息保护法》因此只有 0.9833；取正文里第一条之前的那次才是对的。
+    2. **前置**：标题与公布信息在正文起点之前，一并排除（不是"丢多少算多少"）。
+    3. **终点**：给了 max_article 时，从编号大于它的第一条之前截断——
+       民法典只收前三编到 988 条，校验必须用与导入相同的边界。
+    """
+    lines = source.splitlines()
+
+    article_one: int | None = None
+    for index, line in enumerate(lines):
+        number = _article_no(line)
+        if number == 1:
+            article_one = index
+            break
+    if article_one is None:
+        raise ValueError("源文档里找不到第一条，无法定位正文起点")
+
+    start = article_one
+    for index in range(article_one - 1, -1, -1):
+        text = lines[index].strip()
+        if not text:
+            continue
+        if _CHAPTER_LINE.match(text):
+            start = index
+        break
+
+    end = len(lines)
+    if max_article is not None:
+        for index in range(start, len(lines)):
+            number = _article_no(lines[index])
+            if number is not None and number > max_article:
+                end = index
+                break
+
+    return "\n".join(lines[start:end])
 
 
 def _print(report: Report, source: Path, derived: Path) -> None:
@@ -246,7 +283,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--from-first-heading",
         action="store_true",
-        help="法规导入：排除标题与公布信息，从第一个「第X章/第X条」开始比对",
+        help="法规导入：排除标题/目录/公布信息，从正文第一个「第X章/第X条」开始比对",
+    )
+    parser.add_argument(
+        "--max-article",
+        type=int,
+        default=None,
+        help="只比到该条号为止（与导入的收录边界一致，如民法典 988）",
     )
     parser.add_argument(
         "--min-coverage",
@@ -261,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
         source = read_source(source_path)
         derived = derived_path.read_text(encoding="utf-8")
         if args.from_first_heading:
-            source = trim_front_matter(source)
+            source = trim_to_law_body(source, max_article=args.max_article)
     except (OSError, ValueError) as exc:
         print(f"读取失败：{exc}", file=sys.stderr)
         return 2

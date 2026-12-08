@@ -27,7 +27,7 @@ def test_parse_verdicts_reads_a_clean_json_answer():
     verdicts, error = support.parse_verdict(raw, 1)
 
     assert error == ""
-    assert verdicts == [{"supports": "yes", "reason": "直接规定"}]
+    assert verdicts == [{"index": 1, "supports": "yes", "reason": "直接规定"}]
 
 
 def test_parse_verdicts_tolerates_surrounding_text():
@@ -115,3 +115,24 @@ def test_parse_verdicts_rejects_duplicate_indices():
 
     assert verdicts is None
     assert "编号" in error
+
+
+def test_parse_verdicts_sorts_by_index_and_keeps_it():
+    """模型乱序返回时，判词要能对应回原引用：按编号排序并保留编号。"""
+    raw = '{"verdicts":[{"index":2,"supports":"no"},{"index":1,"supports":"yes"}]}'
+
+    verdicts, error = support.parse_verdict(raw, 2)
+
+    assert error == ""
+    assert [item["index"] for item in verdicts] == [1, 2]
+    assert [item["supports"] for item in verdicts] == ["yes", "no"]
+
+
+def test_parse_verdicts_rejects_boolean_index():
+    """True == 1，isinstance(True, int) 成立；编号必须是真整数。"""
+    raw = '{"verdicts":[{"index":true,"supports":"yes"},{"index":2,"supports":"no"}]}'
+
+    verdicts, error = support.parse_verdict(raw, 2)
+
+    assert verdicts is None
+    assert "整数" in error

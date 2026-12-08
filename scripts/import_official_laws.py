@@ -7,10 +7,10 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from contract_agent.laws import Article, parse_law_docx
+from contract_agent.laws import MAX_ARTICLE_BY_LAW, Article, parse_law_docx
 
 CIVIL_CODE = "中华人民共和国民法典"
-CIVIL_CODE_MAX_ARTICLE = 988
+CIVIL_CODE_MAX_ARTICLE = MAX_ARTICLE_BY_LAW[CIVIL_CODE]
 
 
 def load_official(source_dir: Path) -> list[Article]:

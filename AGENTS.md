@@ -6,7 +6,7 @@
 
 ```bash
 uv sync                                                          # 安装依赖（pyproject + uv.lock）
-uv run pytest                                                    # 全量测试（540 用例）
+uv run pytest                                                    # 全量测试（545 用例）
 uv run python scripts/build_index.py --rebuild                   # 构建法条索引（约 30 秒）
 uv run uvicorn contract_agent.main:app --reload --app-dir src    # 启动服务（默认 8000）
 uv run streamlit run ui/app.py                                   # 启动界面（审查台 / 评测看板 / 检索实验室）
@@ -28,7 +28,7 @@ uv run ruff check .                                              # lint（配置
 
 不靠"看起来对了"，每条都能执行：
 
-- **改代码**：`uv run pytest` 必须全绿（540 个用例，退出码必须为 0）。受限环境里 `conftest.py` 会自动把 basetemp 与 `tempfile.tempdir` 切到 `data/tmp`，不需要手动处理；**新增失败一律不允许**。
+- **改代码**：`uv run pytest` 必须全绿（545 个用例，退出码必须为 0）。受限环境里 `conftest.py` 会自动把 basetemp 与 `tempfile.tempdir` 切到 `data/tmp`，不需要手动处理；**新增失败一律不允许**。
 - **改界面**：`ui/views/` 下每个页面都要能在 `AppTest` 里无头渲染（`tests/test_ui_views.py` 兜住"模块导入失败却渲染出空页面"的情况）。改视觉同步改 `ui/theme.py` 的 token，不要在页面里写死颜色。
 - **改合同样本或任何文本导入**：先跑
 
@@ -43,7 +43,7 @@ uv run ruff check .                                              # lint（配置
   uv run python scripts/verify_law_import.py --law <法规名> --source <官方 DOCX>
   ```
 
-  退出码必须为 0。口径是固定的：标题与公布信息不入库，从第一个「第X章/第X条」开始比覆盖率、顺序与新增字符（`scripts/verify_text_source.py --from-first-heading`）。
+  退出码必须为 0。口径固定：起点是**正文**里第一条之前的章节标题（跳过目录），终点按与导入相同的收录边界截断（民法典到第 988 条，见 `laws.MAX_ARTICLE_BY_LAW`），然后比覆盖率、顺序与新增字符。
 - **改文档里的数字**：核对 README / PLAN 与实测一致（测试数、语料条数、评测指标）。提交前跑 `uv run python scripts/check_status.py`（退出码 0 才算一致；它只读仓库内文件与语料，克隆即可运行）。外层工作区若有 `PLAN.md`，脚本会顺带核对，没有就整项跳过。改匹配规则时先跑 `--self-test`。
 
 ## 工具顺序

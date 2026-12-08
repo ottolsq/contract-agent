@@ -109,8 +109,8 @@ def test_official_doc_matches_shipped_sample():
     assert report.coverage == 1.0
 
 
-def test_trim_front_matter_starts_at_first_heading():
-    """法规 DOCX 的标题与公布信息不入库；排除范围固定为第一个第X章/第X条。"""
+def test_trim_to_law_body_drops_title_and_publication_line():
+    """法规 DOCX 的标题与公布信息不入库；起点是正文里第一条之前的那个章节标题。"""
     source = (
         "计算机软件保护条例\n"
         "(2001年12月20日中华人民共和国国务院令第339号公布)\n"
@@ -118,7 +118,7 @@ def test_trim_front_matter_starts_at_first_heading():
         "第一条 为了……制定本条例。"
     )
 
-    trimmed = verify_text_source.trim_front_matter(source)
+    trimmed = verify_text_source.trim_to_law_body(source)
 
     assert trimmed.startswith("第一章 总则")
     assert "第一条" in trimmed
@@ -126,6 +126,59 @@ def test_trim_front_matter_starts_at_first_heading():
     assert "国务院令" not in trimmed
 
 
-def test_trim_front_matter_without_headings_is_an_error():
-    with pytest.raises(ValueError, match="找不到"):
-        verify_text_source.trim_front_matter("只有标题，没有条文")
+def test_trim_to_law_body_without_the_first_article_is_an_error():
+    with pytest.raises(ValueError, match="第一条"):
+        verify_text_source.trim_to_law_body("只有标题，没有条文")
+
+
+def test_trim_to_law_body_skips_the_table_of_contents():
+    """目录里也有一遍章节标题：起点必须是正文里第一条之前的那一次。
+
+    《个人信息保护法》就长这样，取到目录那次会得到 0.9833（2026-12-08 审查）。
+    """
+    source = (
+        "示例法\n"
+        "（2021年8月20日通过）\n"
+        "目　　录\n"
+        "第一章　总　　则\n"
+        "第二章　附　　则\n"
+        "第一章　总　　则\n"
+        "第一条　正文一。\n"
+        "第二条　正文二。\n"
+    )
+
+    body = verify_text_source.trim_to_law_body(source)
+
+    assert body.startswith("第一章　总　　则\n第一条")
+    assert "目　　录" not in body
+
+
+def test_trim_to_law_body_applies_the_article_boundary():
+    """民法典只收前三编到 988 条：边界之后的内容不进入比对。"""
+    source = (
+        "示例法\n"
+        "第一章 总则\n"
+        "第一条 甲。\n"
+        "第二条 乙。\n"
+        "第三条 丙。\n"
+    )
+
+    body = verify_text_source.trim_to_law_body(source, max_article=2)
+
+    assert "乙" in body
+    assert "丙" not in body
+
+
+def test_civil_code_boundary_is_shared_with_the_importer():
+    """导入与校验必须用同一份边界，各自写一份迟早对不上。"""
+    import importlib.util
+
+    from contract_agent.laws import MAX_ARTICLE_BY_LAW
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "import_official_laws.py"
+    spec = importlib.util.spec_from_file_location("import_official_laws_boundary", script)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["import_official_laws_boundary"] = module
+    spec.loader.exec_module(module)
+
+    assert module.CIVIL_CODE_MAX_ARTICLE == MAX_ARTICLE_BY_LAW["中华人民共和国民法典"] == 988

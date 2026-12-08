@@ -99,15 +99,29 @@ def parse_verdict(raw: str, count: int) -> tuple[list[dict] | None, str]:
         return None, f"verdicts 数量不符（期望 {count}）"
     # 编号必须恰好覆盖 1..count：否则模型重复判第一条、漏判第二条时，
     # "逐条引用"的统计会静默把同一条引用数两遍（2026-12-08 审查）
-    indices = sorted(item.get("index") for item in verdicts if isinstance(item, dict))
-    if indices != list(range(1, count + 1)):
+    indices = []
+    for item in verdicts:
+        if not isinstance(item, dict):
+            return None, "verdicts 元素不是对象"
+        index = item.get("index")
+        # type is int：bool 会被 isinstance(int) 放过（True == 1），必须显式排除
+        if type(index) is not int:
+            return None, f"引用编号必须是整数：{index!r}"
+        indices.append(index)
+    if sorted(indices) != list(range(1, count + 1)):
         return None, f"引用编号不是 1..{count} 的一一对应：{indices}"
     cleaned = []
-    for item in verdicts:
+    for item in sorted(verdicts, key=lambda pair: pair["index"]):
         supports = str(item.get("supports") or "").strip().lower()
         if supports not in {"yes", "partial", "no"}:
             return None, f"supports 取值非法：{supports!r}"
-        cleaned.append({"supports": supports, "reason": str(item.get("reason") or "")[:60]})
+        cleaned.append(
+            {
+                "index": item["index"],
+                "supports": supports,
+                "reason": str(item.get("reason") or "")[:60],
+            }
+        )
     return cleaned, ""
 
 
