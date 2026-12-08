@@ -84,3 +84,45 @@ def test_law_import_verification_passes_on_a_matching_docx(tmp_path, capsys):
     assert code == 0
     assert "覆盖率 1.0000" in output
     assert "结论：通过" in output
+
+
+def test_docx_by_law_strips_the_date_suffix(tmp_path):
+    for name in ["示例法_20200101.docx", "另一部法_20191231.docx"]:
+        (tmp_path / name).write_bytes(b"")
+    (tmp_path / "说明.txt").write_text("x", encoding="utf-8")
+
+    mapping = module.docx_by_law(tmp_path)
+
+    assert mapping == {
+        "示例法": tmp_path / "示例法_20200101.docx",
+        "另一部法": tmp_path / "另一部法_20191231.docx",
+    }
+
+
+def test_all_mode_groups_exact_below_and_failed(tmp_path, monkeypatch, capsys):
+    """分组数字必须能复算：13/5 这类结论以后由 --all 直接输出，不靠数。"""
+    corpus_path = tmp_path / "laws.jsonl"
+    corpus_path.write_text("", encoding="utf-8")
+    docx_dir = tmp_path / "laws"
+    docx_dir.mkdir()
+    for law in ["甲法", "乙法", "丙法"]:
+        (docx_dir / f"{law}_20200101.docx").write_bytes(b"")
+
+    monkeypatch.setattr(
+        module, "load_corpus_articles", lambda path: {("甲法", 1): object(), ("乙法", 1): object(), ("丙法", 1): object()}
+    )
+
+    results = {"甲法": (True, 1.0), "乙法": (True, 0.9979), "丙法": (False, 0.5)}
+
+    def fake_check(corpus, law, source, *, min_coverage, verbose=True):
+        return results[law]
+
+    monkeypatch.setattr(module, "check_one", fake_check)
+
+    code = module.main(["--all", "--docx-dir", str(docx_dir), "--corpus", str(corpus_path)])
+    output = capsys.readouterr().out
+
+    assert code == 1
+    assert "通过 2 / 失败 1" in output
+    assert "1.0000 = 1 部，低于 1.0000 = 1 部" in output
+    assert "丙法" in output

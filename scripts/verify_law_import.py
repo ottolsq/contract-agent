@@ -57,32 +57,101 @@ def law_articles(corpus: dict, law: str) -> list:
     return sorted(rows, key=lambda article: article.article_no)
 
 
+def docx_by_law(docx_dir: Path) -> dict[str, Path]:
+    """DOCX 文件名约定为「法律名_YYYYMMDD.docx」。"""
+    mapping: dict[str, Path] = {}
+    for path in sorted(docx_dir.glob("*.docx")):
+        law = path.stem.rsplit("_", 1)[0]
+        mapping[law] = path
+    return mapping
+
+
+def check_one(
+    corpus: dict,
+    law: str,
+    source_path: Path,
+    *,
+    min_coverage: float,
+    verbose: bool = True,
+) -> tuple[bool, float]:
+    articles = law_articles(corpus, law)
+    if not articles:
+        raise ValueError(f"语料里没有《{law}》")
+    derived = build_derived(articles)
+    source = trim_to_law_body(
+        read_source(source_path), max_article=MAX_ARTICLE_BY_LAW.get(law)
+    )
+    report = verify(source, derived, min_coverage=min_coverage)
+    if verbose:
+        _print(report, source_path, Path(f"<语料 {len(articles)} 条>"))
+    return report.ok, report.coverage
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--law", required=True)
-    parser.add_argument("--source", required=True, type=Path)
+    parser.add_argument("--law", help="只校验一部；与 --all 二选一")
+    parser.add_argument("--source", type=Path, help="该法的 DOCX（单部模式必填）")
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="对语料里每部有本地 DOCX 的法律全量校验，并输出 1.0000/低于/失败分组",
+    )
+    parser.add_argument("--docx-dir", type=Path, default=Path("../laws"))
     parser.add_argument("--corpus", default=DEFAULT_CORPUS, type=Path)
     parser.add_argument("--min-coverage", type=float, default=DEFAULT_MIN_COVERAGE)
     args = parser.parse_args(argv)
 
     corpus = load_corpus_articles(args.corpus)
-    articles = law_articles(corpus, args.law)
-    if not articles:
-        print(f"语料里没有《{args.law}》，无法校验", file=sys.stderr)
-        return 2
 
-    derived = build_derived(articles)
+    if args.all:
+        mapping = docx_by_law(args.docx_dir)
+        laws = sorted({name for name, _number in corpus if name in mapping})
+        if not laws:
+            print(f"{args.docx_dir} 下没有与语料匹配的 DOCX", file=sys.stderr)
+            return 2
+        exact = below = 0
+        failed: list[str] = []
+        for law in laws:
+            try:
+                ok, coverage = check_one(
+                    corpus,
+                    law,
+                    mapping[law],
+                    min_coverage=args.min_coverage,
+                    verbose=False,
+                )
+            except (OSError, ValueError) as exc:
+                print(f"FAIL {law}：{exc}", file=sys.stderr)
+                failed.append(law)
+                continue
+            if not ok:
+                failed.append(law)
+            elif abs(coverage - 1.0) < 1e-9:
+                exact += 1
+            else:
+                below += 1
+        print(
+            f"通过 {exact + below} / 失败 {len(failed)}；"
+            f"1.0000 = {exact} 部，低于 1.0000 = {below} 部"
+        )
+        if failed:
+            print("失败：", "、".join(failed))
+        return 0 if not failed else 1
+
+    if not args.law or args.source is None:
+        print("单部模式需要 --law 与 --source", file=sys.stderr)
+        return 2
     try:
-        source = trim_to_law_body(
-            read_source(args.source), max_article=MAX_ARTICLE_BY_LAW.get(args.law)
+        ok, _coverage = check_one(
+            corpus,
+            args.law,
+            args.source,
+            min_coverage=args.min_coverage,
         )
     except (OSError, ValueError) as exc:
-        print(f"读取源文档失败：{exc}", file=sys.stderr)
+        print(f"校验失败：{exc}", file=sys.stderr)
         return 2
-
-    report = verify(source, derived, min_coverage=args.min_coverage)
-    _print(report, args.source, Path(f"<语料 {len(articles)} 条>"))
-    return 0 if report.ok else 1
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

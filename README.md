@@ -352,7 +352,14 @@ uv run python scripts/verify_law_import.py --law 计算机软件保护条例 \
 
 校验口径自动处理两件容易出错的事：**目录**（跳过目录里的章节标题，从正文开始）与**收录边界**（民法典只收到第 988 条，边界后不进入比对，与导入共用 `laws.MAX_ARTICLE_BY_LAW`）。
 
-2026-12-08 对本地 18 部 DOCX 全量复核：**18/18 通过**，其中 12 部覆盖率 1.0000，其余 0.9979–0.9993（差的是未入库的编/节标题）。
+全量复核（一条命令，分组数字由脚本直接输出）：
+
+```bash
+uv run python scripts/verify_law_import.py --all --docx-dir ../laws
+# 通过 18 / 失败 0；1.0000 = 13 部，低于 1.0000 = 5 部
+```
+
+低于 1.0000 的 5 部是 0.9979–0.9993，差的是未入库的编/节标题，不是缺失条文。
 
 ### 劳动 / labor（12 部，601 条）
 
@@ -455,7 +462,7 @@ uv run pytest
 
 CI 在 push 与 PR 上跑同样三件事：`uv sync --frozen`（lock 不一致直接失败）、`pytest`（内含 ruff 门禁）、`scripts/check_status.py` 与 `scripts/check_code.py`。
 
-545 个用例，分三十六类：
+547 个用例，分三十六类：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性——v1 冻结为 30 条；v2 为 100 条且**完整包含 v1 未漂移**、`source` 标注 30/70、领域分布、期望法条存在性
