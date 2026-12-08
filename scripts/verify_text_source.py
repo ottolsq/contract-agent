@@ -203,6 +203,23 @@ def verify(source: str, derived: str, *, min_coverage: float = DEFAULT_MIN_COVER
 # -------------------------------------------------------------------- CLI
 
 
+_HEADING = re.compile(r"^第[一二三四五六七八九十百]+[章条]", re.MULTILINE)
+
+
+def trim_front_matter(source: str) -> str:
+    """去掉法规标题与公布信息，从第一章/第一条开始比。
+
+    法规 DOCX 的结构固定是「标题 → 公布与修订信息 → 第一章/第一条」。
+    标题与公布信息是元数据，不进入条文语料；不显式排除的话，覆盖率会正好
+    差这几个百分点（《计算机软件保护条例》实测 0.9802）。排除范围由这个
+    正则**明确固定**，不是"丢多少算多少"。
+    """
+    match = _HEADING.search(source)
+    if match is None:
+        raise ValueError("源文档里找不到「第X章 / 第X条」起点，无法应用前置排除")
+    return source[match.start() :]
+
+
 def _print(report: Report, source: Path, derived: Path) -> None:
     print(f"源文件：{source}")
     print(f"派生文：{derived}")
@@ -227,6 +244,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source", required=True)
     parser.add_argument("--derived", required=True)
     parser.add_argument(
+        "--from-first-heading",
+        action="store_true",
+        help="法规导入：排除标题与公布信息，从第一个「第X章/第X条」开始比对",
+    )
+    parser.add_argument(
         "--min-coverage",
         type=float,
         default=DEFAULT_MIN_COVERAGE,
@@ -238,6 +260,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         source = read_source(source_path)
         derived = derived_path.read_text(encoding="utf-8")
+        if args.from_first_heading:
+            source = trim_front_matter(source)
     except (OSError, ValueError) as exc:
         print(f"读取失败：{exc}", file=sys.stderr)
         return 2

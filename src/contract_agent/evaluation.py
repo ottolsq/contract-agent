@@ -262,6 +262,11 @@ def compare_reports(previous: dict, current: dict) -> dict:
         "citation_l1",
         "citation_coverage",
         "oracle_hit_rate",
+        # 分类报告用的是这组指标；检索报告里没有，会被 isinstance 过滤掉
+        "accuracy",
+        "decided_accuracy",
+        "fallback_rate",
+        "domain_filter_loss",
     ):
         previous_value = previous.get("metrics", {}).get(key)
         current_value = current.get("metrics", {}).get(key)

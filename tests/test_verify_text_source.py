@@ -107,3 +107,25 @@ def test_official_doc_matches_shipped_sample():
     assert report.ok, report.problems
     assert report.source_han == report.derived_han
     assert report.coverage == 1.0
+
+
+def test_trim_front_matter_starts_at_first_heading():
+    """法规 DOCX 的标题与公布信息不入库；排除范围固定为第一个第X章/第X条。"""
+    source = (
+        "计算机软件保护条例\n"
+        "(2001年12月20日中华人民共和国国务院令第339号公布)\n"
+        "第一章 总则\n"
+        "第一条 为了……制定本条例。"
+    )
+
+    trimmed = verify_text_source.trim_front_matter(source)
+
+    assert trimmed.startswith("第一章 总则")
+    assert "第一条" in trimmed
+    assert "计算机软件保护条例" not in trimmed
+    assert "国务院令" not in trimmed
+
+
+def test_trim_front_matter_without_headings_is_an_error():
+    with pytest.raises(ValueError, match="找不到"):
+        verify_text_source.trim_front_matter("只有标题，没有条文")

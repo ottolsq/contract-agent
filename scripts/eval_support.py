@@ -97,6 +97,11 @@ def parse_verdict(raw: str, count: int) -> tuple[list[dict] | None, str]:
     verdicts = data.get("verdicts")
     if not isinstance(verdicts, list) or len(verdicts) != count:
         return None, f"verdicts 数量不符（期望 {count}）"
+    # 编号必须恰好覆盖 1..count：否则模型重复判第一条、漏判第二条时，
+    # "逐条引用"的统计会静默把同一条引用数两遍（2026-12-08 审查）
+    indices = sorted(item.get("index") for item in verdicts if isinstance(item, dict))
+    if indices != list(range(1, count + 1)):
+        return None, f"引用编号不是 1..{count} 的一一对应：{indices}"
     cleaned = []
     for item in verdicts:
         supports = str(item.get("supports") or "").strip().lower()

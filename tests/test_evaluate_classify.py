@@ -229,3 +229,132 @@ def test_switching_rule_veto_makes_reports_incomparable():
 
     assert comparison["comparable"] is False
     assert "classify_rule_veto" in comparison["reason"]
+
+
+def _previous_classify_report(dataset: Path, *, veto: bool, accuracy: float) -> dict:
+    from contract_agent.config import Settings
+
+    config = {
+        "dataset": str(dataset),
+        "mode": "classify",
+        "llm_model": Settings(_env_file=None, llm_api_key="test-key").llm_model,
+        "classify_policy": "规则只记录、默认不否决；模型不可用才降级；置信度只记录",
+        "generated_at": "2026-01-01T00:00:00",
+    }
+    if veto:
+        config["classify_rule_veto"] = True
+    return {
+        "config": config,
+        "metrics": {
+            "questions": 1,
+            "accuracy": accuracy,
+            "decided_accuracy": accuracy,
+            "decided": 1,
+            "fallback_rate": 0.0,
+            "domain_filter_loss": 0.0,
+            "lost_questions": [],
+            "confusion": {
+                "internal": {"internal": 1, "external": 0, "all": 0},
+                "external": {"internal": 0, "external": 0, "all": 0},
+            },
+        },
+        "per_question": [],
+    }
+
+
+def test_classify_cli_compares_against_the_previous_report(tmp_path, monkeypatch, capsys):
+    """分类分支曾经写完报告就 return，切换策略重跑时连对比提示都没有（2026-12-08 审查）。"""
+    from contract_agent.config import Settings
+
+    dataset, corpus = _write_fixtures(tmp_path)
+    reports = tmp_path / "reports"
+    reports.mkdir()
+
+    previous = _previous_classify_report(dataset, veto=False, accuracy=0.5)
+    (reports / "2026-01-01-000000-eval-classify.json").write_text(
+        json.dumps(previous, ensure_ascii=False), encoding="utf-8"
+    )
+
+    async def fake_classify(text, settings):
+        return ClassifyResult(
+            contract_type="internal",
+            model_type="internal",
+            confidence=0.9,
+            reason="test",
+            rule_type=None,
+            rule_hits=(),
+            fallback=False,
+        )
+
+    monkeypatch.setattr(evaluate, "classify", fake_classify)
+    monkeypatch.setattr(
+        evaluate,
+        "get_settings",
+        lambda: Settings(_env_file=None, llm_api_key="test-key", classify_rule_veto=True),
+    )
+
+    code = evaluate.main(
+        [
+            "--mode",
+            "classify",
+            "--dataset",
+            str(dataset),
+            "--corpus",
+            str(corpus),
+            "--reports-dir",
+            str(reports),
+        ]
+    )
+    output = capsys.readouterr().out
+
+    assert code == 0
+    # 开关不同 → 必须提示不可比，而不是静默
+    assert "配置不一致" in output
+    assert "classify_rule_veto" in output
+
+
+def test_classify_cli_prints_metric_deltas_when_configs_match(tmp_path, monkeypatch, capsys):
+    from contract_agent.config import Settings
+
+    dataset, corpus = _write_fixtures(tmp_path)
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    previous = _previous_classify_report(dataset, veto=False, accuracy=0.5)
+    (reports / "2026-01-01-000000-eval-classify.json").write_text(
+        json.dumps(previous, ensure_ascii=False), encoding="utf-8"
+    )
+
+    async def fake_classify(text, settings):
+        return ClassifyResult(
+            contract_type="internal",
+            model_type="internal",
+            confidence=0.9,
+            reason="test",
+            rule_type=None,
+            rule_hits=(),
+            fallback=False,
+        )
+
+    monkeypatch.setattr(evaluate, "classify", fake_classify)
+    monkeypatch.setattr(
+        evaluate,
+        "get_settings",
+        lambda: Settings(_env_file=None, llm_api_key="test-key"),
+    )
+
+    code = evaluate.main(
+        [
+            "--mode",
+            "classify",
+            "--dataset",
+            str(dataset),
+            "--corpus",
+            str(corpus),
+            "--reports-dir",
+            str(reports),
+        ]
+    )
+    output = capsys.readouterr().out
+
+    assert code == 0
+    assert "accuracy" in output

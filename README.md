@@ -343,6 +343,15 @@ uv run streamlit run ui/app.py
 法律法规属于公有领域（依据《著作权法》第五条）。
 共 **19 部、1940 条**，每部条号连续、无缺条。
 
+每次导入后跑一次文本校验（标题与公布信息不入库，从第一个「第X章/第X条」开始比对）：
+
+```bash
+uv run python scripts/verify_law_import.py --law 计算机软件保护条例 \
+    --source ../laws/计算机软件保护条例_20130130.docx
+```
+
+实测覆盖率 **1.0000**、无新增字符、顺序通过；按旧口径直接比会得到 0.9802（差的正是那两段前置内容）。
+
 ### 劳动 / labor（12 部，601 条）
 
 | 法规 | 条数 |
@@ -444,7 +453,7 @@ uv run pytest
 
 CI 在 push 与 PR 上跑同样三件事：`uv sync --frozen`（lock 不一致直接失败）、`pytest`（内含 ruff 门禁）、`scripts/check_status.py` 与 `scripts/check_code.py`。
 
-532 个用例，分三十六类：
+540 个用例，分三十六类：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性——v1 冻结为 30 条；v2 为 100 条且**完整包含 v1 未漂移**、`source` 标注 30/70、领域分布、期望法条存在性

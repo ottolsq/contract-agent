@@ -85,15 +85,44 @@ def _previous_report(
     reports_dir: Path,
     dataset_stem: str,
     current: Path,
+    *,
+    suffix: str = "",
 ) -> Path | None:
+    """找同数据集的上一份报告；suffix 用来区分 -classify 这类命名。"""
     candidates = [
         path
-        for path in reports_dir.glob(f"*-{dataset_stem}.json")
+        for path in reports_dir.glob(f"*-{dataset_stem}{suffix}.json")
         if path.resolve() != current.resolve()
     ]
     if not candidates:
         return None
     return max(candidates, key=lambda path: path.stat().st_mtime)
+
+
+def _compare_with_previous(
+    args: argparse.Namespace,
+    reports_dir: Path,
+    dataset_path: Path,
+    report: dict,
+    report_path: Path,
+    *,
+    suffix: str = "",
+) -> None:
+    """写盘后与上一份同数据集报告对比（--no-compare 时跳过）。
+
+    三种模式共用：分类分支以前在写盘后直接 return，导致切换规则否决重跑时
+    既看不到对比、也收不到「不可比」提示（2026-12-08 审查）。
+    """
+    if args.no_compare:
+        return
+    previous_path = _previous_report(
+        reports_dir, dataset_path.stem, report_path, suffix=suffix
+    )
+    comparison = None
+    if previous_path is not None:
+        previous = json.loads(previous_path.read_text(encoding="utf-8"))
+        comparison = compare_reports(previous, report)
+    _print_comparison(comparison)
 
 
 class _Progress:
@@ -416,6 +445,9 @@ def _run_classify(
     )
 
     _print_classify_summary(report, report_path)
+    _compare_with_previous(
+        args, reports_dir, dataset_path, report, report_path, suffix="-classify"
+    )
     return 0
 
 
@@ -590,14 +622,7 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     _print_summary(report, report_path)
-
-    if not args.no_compare:
-        previous_path = _previous_report(reports_dir, dataset_path.stem, report_path)
-        comparison = None
-        if previous_path is not None:
-            previous = json.loads(previous_path.read_text(encoding="utf-8"))
-            comparison = compare_reports(previous, report)
-        _print_comparison(comparison)
+    _compare_with_previous(args, reports_dir, dataset_path, report, report_path)
 
     if args.fail_under is not None and metrics["recall_micro"] < args.fail_under:
         print(

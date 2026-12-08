@@ -186,3 +186,15 @@ def test_result_is_frozen():
     result = ClassifyResult("all", None, None, "x", None, (), True)
     with pytest.raises(FrozenInstanceError):
         result.contract_type = "internal"
+
+
+async def test_veto_branch_still_records_the_conflict(monkeypatch):
+    """开启否决时也要记 rule_conflict=True：否决也是"冲突已发生"。"""
+    _model_says(monkeypatch, '{"contract_type": "external", "confidence": 0.95}')
+
+    result = await classify("本劳动合同约定试用期", _settings(classify_rule_veto=True))
+
+    assert result.contract_type == "all"
+    assert result.fallback is True
+    assert result.rule_conflict is True
+    assert "冲突" in result.reason

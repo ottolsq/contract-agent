@@ -105,3 +105,13 @@ def test_load_clauses_skips_entries_without_basis(tmp_path):
     (tmp_path / "b.json").write_text("{ not json", encoding="utf-8")
 
     assert support.load_clauses(tmp_path) == []
+
+
+def test_parse_verdicts_rejects_duplicate_indices():
+    """逐条引用统计的前提：每条引用恰好被判一次。重复 1、漏 2 必须拒绝。"""
+    raw = '{"verdicts":[{"index":1,"supports":"yes"},{"index":1,"supports":"no"}],"overall":"no"}'
+
+    verdicts, error = support.parse_verdict(raw, 2)
+
+    assert verdicts is None
+    assert "编号" in error

@@ -132,6 +132,7 @@ def _fallback(
     rule_hits: tuple[str, ...],
     model_type: str | None,
     confidence: float | None,
+    rule_conflict: bool = False,
 ) -> ClassifyResult:
     return ClassifyResult(
         contract_type=FALLBACK_TYPE,
@@ -141,6 +142,7 @@ def _fallback(
         rule_type=rule_type,
         rule_hits=rule_hits,
         fallback=True,
+        rule_conflict=rule_conflict,
     )
 
 
@@ -199,12 +201,15 @@ async def classify(
         )
     conflict = rule_type is not None and rule_type != model_type
     if conflict and settings.classify_rule_veto:
+        # 否决也是"冲突已发生"：结构化字段必须记 True，否则统计规则冲突的人
+        # 会漏掉所有被否决的情况（2026-12-08 审查）
         return _fallback(
             f"规则指向 {rule_type}，模型判断 {model_type}，判据冲突",
             rule_type=rule_type,
             rule_hits=rule_hits,
             model_type=model_type,
             confidence=confidence,
+            rule_conflict=True,
         )
 
     if conflict:
