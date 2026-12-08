@@ -119,3 +119,29 @@ def test_collect_command_prefers_the_running_interpreter():
 
     assert command[0] == sys.executable
     assert command[1:3] == ["-m", "pytest"]
+
+
+def test_child_env_forces_utf8(monkeypatch):
+    """Windows 代码页 936 时子进程按 GBK 输出，必须显式改成 UTF-8。
+
+    回归：未设 PYTHONIOENCODING 时，pytest 收集输出里的中文让 run() 抛
+    UnicodeDecodeError，count_tests() 拿到 None 再抛 TypeError，整份核对崩掉。
+    """
+    monkeypatch.setenv("PYTHONIOENCODING", "gbk")
+    assert check_status.child_env()["PYTHONIOENCODING"] == "utf-8"
+
+
+def test_run_decodes_non_ascii_child_output(tmp_path):
+    code = "print('劳动合同 第二十三条')"
+
+    assert "劳动合同" in check_status.run([sys.executable, "-c", code], cwd=tmp_path)
+
+
+def test_run_survives_bytes_that_are_not_utf8(tmp_path):
+    """子进程写出的非 UTF-8 字节只做替换，不该让整轮核对抛异常。"""
+    code = "import sys; sys.stdout.buffer.write(b'contract ' + bytes([0xBE, 0xC8]) + b' ok')"
+
+    out = check_status.run([sys.executable, "-c", code], cwd=tmp_path)
+
+    assert "contract" in out
+    assert "ok" in out

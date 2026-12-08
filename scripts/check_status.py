@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -121,10 +122,31 @@ def count_articles(path: Path = CORPUS) -> tuple[int, int, dict[str, int]] | Non
 # --------------------------------------------------------------------------
 
 
+def child_env() -> dict[str, str]:
+    """给子进程统一按 UTF-8 输出。
+
+    Windows 代码页是 936 时，pytest 往管道写的是 GBK：中文用例名（参数化 id）一出现，
+    这里按 utf-8 解码就抛 UnicodeDecodeError，count_tests() 于是拿到空串、报回 -1。
+    设 PYTHONIOENCODING 把两端编码对齐；errors="replace" 再兜住第三方输出的零散
+    非 UTF-8 字节——核对脚本不该因为一个字节整体崩掉。
+    """
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = "utf-8"
+    return env
+
+
 def run(cmd: list[str], cwd: Path = REPO) -> str:
     """合并 stdout 与 stderr，用于"两边都可能出结果"的调用（如 pytest 收集）。"""
-    result = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8")
-    return result.stdout + result.stderr
+    result = subprocess.run(
+        cmd,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=child_env(),
+    )
+    return (result.stdout or "") + (result.stderr or "")
 
 
 def run_stdout(cmd: list[str], cwd: Path = REPO) -> str:
@@ -133,8 +155,16 @@ def run_stdout(cmd: list[str], cwd: Path = REPO) -> str:
     git 在输出结果的同时会把 "warning: could not open directory ..." 写到 stderr；
     两者合并后按行数统计，就会把这些警告算成"未提交的文件"。
     """
-    result = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8")
-    return result.stdout
+    result = subprocess.run(
+        cmd,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=child_env(),
+    )
+    return result.stdout or ""
 
 
 def count_dirty(porcelain: str) -> int:
