@@ -119,16 +119,18 @@ POST /api/chat/stream              纯模型对话，不检索
 | 有法条依据的条款 | 28/29 | 23/25 |
 | 工具调用 | 78 次 | 57 次 |
 
-失败条款全部进 `failures` 清单、整份标记 `partial`，降级链路按设计工作。两条失败原因相同：6 步预算内没收敛。上一轮是 4 条失败（7.4%），但两轮之间的差额不能全记在改法头上——这一轮 54 条里有 10 条漏填 `status`，若 `status` 仍是必填字段，本轮会是 12 条失败（22%）；改成可推导字段后剩 2 条（3.7%）。详见外层工作区的 `reviews/W4.md`。
+失败条款全部进 `failures` 清单、整份标记 `partial`，降级链路按设计工作。两条失败原因相同：6 步预算内没收敛。上一轮是 4 条失败（7.4%），但两轮之间的差额不能全记在改法头上——这一轮 54 条里有 10 条漏填 `status`，若 `status` 仍是必填字段，本轮会是 12 条失败（22%）；改成可推导字段后剩 2 条（3.7%）。详见 `docs/test-records.md`。
 
 - [x] W5：Streamlit 双模式界面 + 多轮追问（结构化结果，不传原文）
-- [ ] W6：demo 录屏与文档收尾
+- [x] W6：Ubuntu 本机实测（安装/测试/建索引/API/Streamlit 三页交互/54 条样本复验已通过；P0 密钥轮换另记）
 
 ## 快速开始
 
 ```bash
 # 1. 安装依赖
 uv sync
+# 受限环境（~/.cache 只读）：仓库根 uv.toml 把 uv 缓存放到 temp/uv-cache；
+# 模型缓存不可写时自动退到 temp/hf-cache，也可用 HF_HOME 指定
 
 # 2. 配置模型服务
 cp .env.example .env
@@ -202,7 +204,7 @@ uv run python scripts/evaluate.py --mode classify
 
 首轮基线（dense，30 题）：Recall micro 0.6585、L1 0.9477、coverage 100%、oracle 100%。
 
-混合检索基线（2026-11-21，同一份评测集）：Recall micro **0.8293**、macro 0.8500、MRR 0.7590；排名分布 1–3 名 90.0%、未召回 **0** 条（dense 时为 4 条）。W3 复盘见外层工作区的 `reviews/W3.md`。
+混合检索基线（2026-11-21，同一份评测集）：Recall micro **0.8293**、macro 0.8500、MRR 0.7590；排名分布 1–3 名 90.0%、未召回 **0** 条（dense 时为 4 条）。W3 复盘见 `docs/history/01-w3-w4.md`。
 
 ## 检索：为什么是混合
 
@@ -347,7 +349,7 @@ uv run streamlit run ui/app.py
 
 ```bash
 uv run python scripts/verify_law_import.py --law 计算机软件保护条例 \
-    --source ../laws/计算机软件保护条例_20130130.docx
+    --source laws/计算机软件保护条例_20130130.docx
 ```
 
 校验口径自动处理两件容易出错的事：**目录**（跳过目录里的章节标题，从正文开始）与**收录边界**（民法典只收到第 988 条，边界后不进入比对，与导入共用 `laws.MAX_ARTICLE_BY_LAW`）。
@@ -355,7 +357,7 @@ uv run python scripts/verify_law_import.py --law 计算机软件保护条例 \
 全量复核（一条命令，分组数字由脚本直接输出）：
 
 ```bash
-uv run python scripts/verify_law_import.py --all --docx-dir ../laws
+uv run python scripts/verify_law_import.py --all --docx-dir laws
 # 通过 18 / 失败 0；1.0000 = 13 部，低于 1.0000 = 5 部
 ```
 
@@ -414,8 +416,8 @@ uv run python scripts/verify_law_import.py --all --docx-dir ../laws
 ## 数据处理
 
 ```bash
-# 方式一：从官方 DOCX 导入（推荐；DOCX 从 flk.npc.gov.cn 手动下载，存放于 ../laws）
-uv run python scripts/import_official_laws.py --source ../laws
+# 方式一：从官方 DOCX 导入（推荐；DOCX 从 flk.npc.gov.cn 手动下载，存放于项目内 laws/，不入库）
+uv run python scripts/import_official_laws.py --source laws
 
 # 方式二：从 GitHub 镜像下载后解析（仅补充官方没有的法规）
 uv run python scripts/fetch_laws.py
@@ -462,7 +464,7 @@ uv run pytest
 
 CI 在 push 与 PR 上跑同样三件事：`uv sync --frozen`（lock 不一致直接失败）、`pytest`（内含 ruff 门禁）、`scripts/check_status.py` 与 `scripts/check_code.py`。
 
-550 个用例，分三十六类：
+555 个用例：
 
 - `tests/test_laws.py`：法规解析（条号、章节、领域标签）
 - `tests/test_eval_dataset.py`：评测集完整性——v1 冻结为 30 条；v2 为 100 条且**完整包含 v1 未漂移**、`source` 标注 30/70、领域分布、期望法条存在性

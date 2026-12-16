@@ -12,6 +12,8 @@ from contract_agent.vectorstore import Hit
 
 def _settings(**kwargs):
     base = {
+        "_env_file": None,
+        "query_rewrite": "off",
         "retrieval_mode": "hybrid",
         "hybrid_bm25_weight": 0.7,
         "hybrid_candidates": 5,
@@ -171,7 +173,9 @@ def test_aretrieve_delegates(monkeypatch):
 
     import asyncio
 
-    asyncio.run(retriever.aretrieve("竞业限制", "external", 4, mode="dense"))
+    asyncio.run(
+        retriever.aretrieve("竞业限制", "external", 4, mode="dense", settings=_settings())
+    )
 
     assert calls == {"query": "竞业限制", "contract_type": "external", "top_k": 4, "mode": "dense"}
 

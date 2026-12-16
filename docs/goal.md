@@ -31,7 +31,7 @@
 | 检索召回 | 门禁 0.6，当前 0.8348（micro，混合检索，100 题评测集，2026-11-22） | `uv run python scripts/evaluate.py --mode retrieval --fail-under 0.6` |
 | 引用准确 | L1 基线 0.9477 | `--mode full --fail-under-l1 0.9` |
 | 分类准确 | 0.90，降级率 10%，域过滤丢失 0/30 | `--mode classify` |
-| 端到端 | 54 条条款、失败 2 条（3.7%） | `reviews/W4.md`（外层工作区） |
+| 端到端 | 54 条条款、失败 2 条（3.7%） | `docs/test-records.md`（「端到端」一节） |
 | 测试 | 全量用例全绿、退出码 0（数量以实测为准，不在文档里重复维护） | `uv run pytest`，门禁见 `AGENTS.md`「完成定义」 |
 
 ## 约束

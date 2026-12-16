@@ -13,6 +13,9 @@ def clear_settings_cache(monkeypatch):
     """隔离环境：测试用独立的 Settings，不读 .env，不受真实环境影响。"""
     from contract_agent import config, main
 
+    # 真实环境里可能导入了应用配置（例如 LLM_MODEL），默认值测试不能被它带偏。
+    for field in config.Settings.model_fields:
+        monkeypatch.delenv(field.upper(), raising=False)
     test_settings = config.Settings(_env_file=None)
     monkeypatch.setattr(config, "get_settings", lambda: test_settings)
     monkeypatch.setattr(main, "get_settings", lambda: test_settings)

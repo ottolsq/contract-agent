@@ -10,12 +10,15 @@ from __future__ import annotations
 
 import os
 from functools import lru_cache
+from pathlib import Path
 
 from .config import get_settings
 
 MODEL_NAME = "BAAI/bge-small-zh-v1.5"
 QUERY_PREFIX = ""
 DEFAULT_HF_ENDPOINT = "https://hf-mirror.com"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+FALLBACK_HF_HOME = PROJECT_ROOT / "temp" / "hf-cache"
 
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
@@ -38,10 +41,43 @@ def _apply_hf_endpoint() -> str:
     return endpoint
 
 
+def _default_hf_home_usable() -> bool:
+    """默认的 ~/.cache/huggingface 能不能写。写探测文件比看权限位可靠（只读挂载）。"""
+    cache = Path.home() / ".cache" / "huggingface"
+    try:
+        cache.mkdir(parents=True, exist_ok=True)
+        probe = cache / f".write-probe-{os.getpid()}"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        return True
+    except OSError:
+        return False
+
+
+def _apply_hf_home() -> str:
+    """确定 HF 缓存目录：真实环境变量 > .env 配置 > 默认 ~/.cache，不可写时退项目内。
+
+    同 HF_ENDPOINT，必须在 import sentence_transformers 之前调用；模块导入时不碰环境变量。
+    """
+    current = os.environ.get("HF_HOME")
+    if current:
+        return current
+    configured = get_settings().hf_home.strip()
+    if configured:
+        os.environ["HF_HOME"] = configured
+        return configured
+    if _default_hf_home_usable():
+        return str(Path.home() / ".cache" / "huggingface")
+    FALLBACK_HF_HOME.mkdir(parents=True, exist_ok=True)
+    os.environ["HF_HOME"] = str(FALLBACK_HF_HOME)
+    return str(FALLBACK_HF_HOME)
+
+
 @lru_cache(maxsize=1)
 def get_model(model_name: str = MODEL_NAME):
     """进程内只加载一次；首次加载约 1–2 秒。"""
     _apply_hf_endpoint()
+    _apply_hf_home()
     from sentence_transformers import SentenceTransformer
 
     return SentenceTransformer(model_name)

@@ -145,6 +145,7 @@ async def test_event_order_and_report(store, stubs):
     assert len(report["clauses"]) == 3
     assert report["failures"] == []
     assert report["usage"]["clauses"] == 3
+    assert report["usage"]["resumed"] is False
     assert stubs["judge"] == 3
 
 
@@ -174,6 +175,7 @@ async def test_resume_skips_judged_clauses(store, stubs):
     assert stubs["judge"] == 3  # 第二轮没有新增判定
     assert all(event.payload["cached"] for event in events if event.kind == "clause")
     assert report["status"] == "ok"
+    assert report["usage"]["resumed"] is True
     assert len(report["clauses"]) == 3
 
 

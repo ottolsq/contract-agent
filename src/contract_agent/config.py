@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from typing import Literal
 
@@ -73,7 +74,31 @@ class Settings(BaseSettings):
     # 在加载模型前写回环境变量；真实的同名环境变量优先于它。
     hf_endpoint: str = ""
 
+    # HuggingFace 模型缓存目录。留空时用默认 ~/.cache/huggingface；
+    # 该目录不可写（受限环境）时由 embeddings 退到项目内 temp/hf-cache。
+    hf_home: str = ""
+
+
+def sanitize_no_proxy() -> None:
+    """httpx 解析 NO_PROXY 里的方括号 IPv6（如 [::1]）会报 Invalid port，移除这类项。
+
+    只影响绕过代理解析；`::1` 等不带方括号的条目原样保留。
+    """
+    for key in ("NO_PROXY", "no_proxy"):
+        value = os.environ.get(key)
+        if not value:
+            continue
+        parts = [
+            part
+            for part in value.split(",")
+            if not (part.startswith("[") and part.endswith("]"))
+        ]
+        cleaned = ",".join(parts)
+        if cleaned != value:
+            os.environ[key] = cleaned
+
 
 @lru_cache
 def get_settings() -> Settings:
+    sanitize_no_proxy()
     return Settings()

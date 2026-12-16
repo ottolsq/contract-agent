@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -15,6 +17,23 @@ sys.path.insert(0, str(ROOT))
 from ui import api  # noqa: E402
 
 REPORT = {"clauses": [{"clause_no": "第一条", "status": "ok", "risk_level": "high"}], "failures": []}
+
+
+def test_import_removes_bracketed_ipv6_from_no_proxy():
+    """Streamlit 进程不调用 get_settings()，导入客户端时也要清理 NO_PROXY。"""
+    env = os.environ | {"NO_PROXY": "localhost,[::1]", "no_proxy": "localhost,[::1]"}
+    out = subprocess.check_output(
+        [
+            sys.executable,
+            "-c",
+            "import os, ui.api; print(os.environ['NO_PROXY']); print(os.environ['no_proxy'])",
+        ],
+        cwd=ROOT,
+        env=env,
+        text=True,
+    )
+
+    assert out.split() == ["localhost", "localhost"]
 
 
 def _sse(*events: object) -> bytes:
