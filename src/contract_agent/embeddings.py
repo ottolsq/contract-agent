@@ -41,9 +41,15 @@ def _apply_hf_endpoint() -> str:
     return endpoint
 
 
+def _default_hf_home() -> Path:
+    """未设 HF_HOME 时 Hugging Face 实际使用的缓存目录（尊重 XDG_CACHE_HOME）。"""
+    base = os.environ.get("XDG_CACHE_HOME")
+    return (Path(base) if base else Path.home() / ".cache") / "huggingface"
+
+
 def _default_hf_home_usable() -> bool:
-    """默认的 ~/.cache/huggingface 能不能写。写探测文件比看权限位可靠（只读挂载）。"""
-    cache = Path.home() / ".cache" / "huggingface"
+    """默认缓存目录能不能写。写探测文件比看权限位可靠（只读挂载）。"""
+    cache = _default_hf_home()
     try:
         cache.mkdir(parents=True, exist_ok=True)
         probe = cache / f".write-probe-{os.getpid()}"
@@ -67,7 +73,7 @@ def _apply_hf_home() -> str:
         os.environ["HF_HOME"] = configured
         return configured
     if _default_hf_home_usable():
-        return str(Path.home() / ".cache" / "huggingface")
+        return str(_default_hf_home())
     FALLBACK_HF_HOME.mkdir(parents=True, exist_ok=True)
     os.environ["HF_HOME"] = str(FALLBACK_HF_HOME)
     return str(FALLBACK_HF_HOME)

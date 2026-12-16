@@ -19,8 +19,8 @@ from ui import api  # noqa: E402
 REPORT = {"clauses": [{"clause_no": "第一条", "status": "ok", "risk_level": "high"}], "failures": []}
 
 
-def test_import_removes_bracketed_ipv6_from_no_proxy():
-    """Streamlit 进程不调用 get_settings()，导入客户端时也要清理 NO_PROXY。"""
+def test_import_normalizes_bracketed_ipv6_in_no_proxy():
+    """Streamlit 进程不调用 get_settings()，导入客户端时也要规范化 NO_PROXY。"""
     env = os.environ | {"NO_PROXY": "localhost,[::1]", "no_proxy": "localhost,[::1]"}
     out = subprocess.check_output(
         [
@@ -33,7 +33,7 @@ def test_import_removes_bracketed_ipv6_from_no_proxy():
         text=True,
     )
 
-    assert out.split() == ["localhost", "localhost"]
+    assert out.split() == ["localhost,::1", "localhost,::1"]
 
 
 def _sse(*events: object) -> bytes:

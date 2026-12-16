@@ -74,25 +74,27 @@ class Settings(BaseSettings):
     # 在加载模型前写回环境变量；真实的同名环境变量优先于它。
     hf_endpoint: str = ""
 
-    # HuggingFace 模型缓存目录。留空时用默认 ~/.cache/huggingface；
+    # HuggingFace 模型缓存目录。留空时用默认缓存（尊重 XDG_CACHE_HOME）；
     # 该目录不可写（受限环境）时由 embeddings 退到项目内 temp/hf-cache。
     hf_home: str = ""
 
 
 def sanitize_no_proxy() -> None:
-    """httpx 解析 NO_PROXY 里的方括号 IPv6（如 [::1]）会报 Invalid port，移除这类项。
+    """httpx 解析 NO_PROXY 里的方括号 IPv6（如 [::1]）会报 Invalid port，统一写法。
 
-    只影响绕过代理解析；`::1` 等不带方括号的条目原样保留。
+    去掉条目两侧空白，把 `[host]` 改成 `host`（保留直连规则），按原顺序去重。
     """
     for key in ("NO_PROXY", "no_proxy"):
         value = os.environ.get(key)
         if not value:
             continue
-        parts = [
-            part
-            for part in value.split(",")
-            if not (part.startswith("[") and part.endswith("]"))
-        ]
+        parts: list[str] = []
+        for raw in value.split(","):
+            entry = raw.strip()
+            if entry.startswith("[") and entry.endswith("]"):
+                entry = entry[1:-1]
+            if entry and entry not in parts:
+                parts.append(entry)
         cleaned = ",".join(parts)
         if cleaned != value:
             os.environ[key] = cleaned

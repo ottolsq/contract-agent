@@ -19,7 +19,7 @@
 - 模型服务：OpenAI 兼容接口，`temperature=0`
 - 语料：19 部法规 1940 条（`data/processed/laws.jsonl`；Windows 时期记录为 18 部 1907 条）
 - 沙箱限制：无外网；临时目录问题已由 `conftest.py` 自动处理（见「已知缺陷」）
-- 迁移状态（2026-12-16 复验）：干净 clone `uv sync --frozen` 通过；555 个用例中 **553 passed / 2 skipped**（Windows-only 与缺少 `.doc` 原件各 1）；`check_status` / `check_code` / ruff 均退出 0；三页 UI 交互、54 条公开样本重跑与断点续跑见文末「Ubuntu 实机复验」。本文件检索 / 引用 / 分类数字仍为 Windows 时期记录
+- 迁移状态（2026-12-16 复验）：干净 clone `uv sync --frozen` 通过；558 个用例中 **556 passed / 2 skipped**（Windows-only 与缺少 `.doc` 原件各 1）；`check_status` / `check_code` / ruff 均退出 0；三页 UI 交互、54 条公开样本重跑与断点续跑见文末「Ubuntu 实机复验」。本文件检索 / 引用 / 分类数字仍为 Windows 时期记录
 
 ### 方法与结果
 
@@ -1052,9 +1052,11 @@ uv run python scripts/verify_law_import.py --all --docx-dir laws
 
 | # | 问题 | 根因 | 修法 | 回归证据 |
 |---|---|---|---|---|
-| 1 | Streamlit 页面加载即报 `httpx.InvalidURL: Invalid port: ':1]'`，审查台渲染不出来 | 环境 `NO_PROXY` 含 `[::1]`，`sanitize_no_proxy()` 只在 `get_settings()` 调用，而 `ui/api.py` 直接用 httpx | `sanitize_no_proxy()` 公开；`ui/api.py` 导入时调用 | 修前整页 traceback；修后 0 异常并显示「审查服务已连接」；`tests/test_ui_api.py` 增子进程用例（测试总数 554 → 555） |
+| 1 | Streamlit 页面加载即报 `httpx.InvalidURL: Invalid port: ':1]'`，审查台渲染不出来 | 环境 `NO_PROXY` 含 `[::1]`，`sanitize_no_proxy()` 只在 `get_settings()` 调用，而 `ui/api.py` 直接用 httpx | `sanitize_no_proxy()` 公开；`ui/api.py` 导入时调用；条目去空白并把 `[host]` 改 `host`（保留直连规则） | 修前整页 traceback；修后 0 异常并显示「审查服务已连接」；`tests/test_ui_api.py` 增子进程用例（本批测试总数 554 → 558） |
 | 2 | 裸 `uv run pytest` 失败：`test_health_reports_missing_key` 期望 `deepseek-chat` 实得 `deepseek-flash` | Ubuntu shell 环境带 `LLM_MODEL`，fixture 在用例 `monkeypatch.setenv` 前就构造了 `Settings` | fixture 先清掉 `Settings.model_fields` 对应的环境变量再构造 | 修前 1 failed；修后全绿（见下「门禁」） |
 | 3 | 首次审查的报告就显示「断点续跑」 | `usage.resumed = state is not None` 在 `state` 已创建后求值，恒为 true | 在 `store.load()` 后立刻记下 `resumed` | `test_review.py` 首跑断言 `False`、续跑断言 `True`；UI 首跑不再显示该标签 |
+
+第一轮独立审查（`0365d4f...94cd7f7`）另指出三项非阻塞修正，已一并合入：默认 HF 缓存探测尊重 `XDG_CACHE_HOME`；`test_api` 清理环境变量改为大小写不敏感；`NO_PROXY` 测试拆成独立用例避免 Windows 键名大小写冲突。
 
 ### 界面交互（真实浏览器）
 
@@ -1096,11 +1098,11 @@ uv run streamlit run ui/app.py --server.port 8501 --server.headless true
 
 断点续跑：同一份劳动合同再次 `POST /api/review/stream`，25 条全部命中缓存——`status=ok`、`elapsed_ms=3272`、`llm_calls=2`、`total_tokens=3181`、`resumed=true`；对比首跑 230.9 s / 80 次调用。
 
-### 门禁与检查（独立 clone，555 个用例）
+### 门禁与检查（独立 clone，558 个用例）
 
 ```text
 uv run pytest -q
-553 passed, 2 skipped
+556 passed, 2 skipped
 
 uv run python scripts/check_status.py
 结论：一致

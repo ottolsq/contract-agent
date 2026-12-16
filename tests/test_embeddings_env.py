@@ -14,6 +14,8 @@ import os
 import sys
 from pathlib import Path
 
+import httpx
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
@@ -82,11 +84,38 @@ def test_unwritable_home_cache_falls_back_to_project_temp(monkeypatch):
     assert os.environ["HF_HOME"] == str(embeddings.FALLBACK_HF_HOME)
 
 
-def test_bracketed_ipv6_no_proxy_is_removed(monkeypatch):
-    monkeypatch.setenv("NO_PROXY", "localhost,127.0.0.1,::1,[::1]")
-    monkeypatch.setenv("no_proxy", "localhost,[::1]")
+def test_default_hf_home_respects_xdg_cache_home(monkeypatch, tmp_path):
+    monkeypatch.delenv("HF_HOME", raising=False)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    monkeypatch.setattr(embeddings, "get_settings", lambda: _settings(hf_home=""))
+
+    assert embeddings._apply_hf_home() == str(tmp_path / "huggingface")
+    assert (tmp_path / "huggingface").is_dir()
+
+
+def test_bracketed_ipv6_in_no_proxy_is_normalized(monkeypatch):
+    monkeypatch.setenv("NO_PROXY", " localhost , 127.0.0.1 ,::1,[::1], [fe80::1] ")
 
     config.sanitize_no_proxy()
 
-    assert os.environ["NO_PROXY"] == "localhost,127.0.0.1,::1"
-    assert os.environ["no_proxy"] == "localhost"
+    assert os.environ["NO_PROXY"] == "localhost,127.0.0.1,::1,fe80::1"
+
+
+def test_lowercase_no_proxy_is_normalized(monkeypatch):
+    monkeypatch.setenv("no_proxy", " localhost , [::1] ")
+
+    config.sanitize_no_proxy()
+
+    assert os.environ["no_proxy"] == "localhost,::1"
+
+
+def test_sanitized_no_proxy_lets_httpx_read_env(monkeypatch):
+    monkeypatch.setenv("NO_PROXY", "localhost, [::1]")
+
+    config.sanitize_no_proxy()
+
+    client = httpx.Client()
+    try:
+        assert os.environ["NO_PROXY"] == "localhost,::1"
+    finally:
+        client.close()
