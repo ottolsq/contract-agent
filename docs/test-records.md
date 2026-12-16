@@ -1,6 +1,6 @@
 # 测试与验收记录
 
-> 记录可复现的验收结论。原始报告在 `reports/`，端到端结果在外层工作区 `reviews/W4.md`。
+> 记录可复现的验收结论。原始报告在 `reports/`，端到端结果见本文件「端到端」一节。
 
 ### 范围
 
@@ -9,16 +9,17 @@
 | 检索 | Recall micro/macro、MRR、排名分布 | `scripts/evaluate.py --mode retrieval` |
 | 引用 | L1 条号存在性、覆盖率 | `--mode full` |
 | 分类 | 准确率、降级率、域过滤丢失 | `--mode classify` |
-| 端到端 | 整份合同逐条判定、失败降级 | 外层 `reviews/W4.md` |
+| 端到端 | 整份合同逐条判定、失败降级 | 本文件「端到端」一节 |
 | 代码 | 单元与集成测试 | `uv run pytest` |
 
 ### 环境
 
-- Windows 11 / PowerShell 5.1；Python 3.12（uv 管理）
+- 2026-12-15 前：Windows 11 / PowerShell 5.1；2026-12-15 起迁移到 Ubuntu 24.04 / bash。Python 3.12（uv 管理）
 - 嵌入模型 `bge-small-zh-v1.5`（本地推理），向量库 Chroma（`data/chroma`，不入库）
 - 模型服务：OpenAI 兼容接口，`temperature=0`
-- 语料：18 部法规 1907 条（`data/processed/laws.jsonl`）
+- 语料：19 部法规 1940 条（`data/processed/laws.jsonl`；Windows 时期记录为 18 部 1907 条）
 - 沙箱限制：无外网；临时目录问题已由 `conftest.py` 自动处理（见「已知缺陷」）
+- 迁移状态（2026-12-16 复验）：干净 clone `uv sync --frozen` 通过；558 个用例中 **556 passed / 2 skipped**（Windows-only 与缺少 `.doc` 原件各 1）；`check_status` / `check_code` / ruff 均退出 0；三页 UI 交互、54 条公开样本重跑与断点续跑见文末「Ubuntu 实机复验」。本文件检索 / 引用 / 分类数字仍为 Windows 时期记录
 
 ### 方法与结果
 
@@ -912,7 +913,7 @@ L1 只证明"条号存在、摘录逐字对得上"；L2 问的是"这条法条�
 | 步骤 | 做法 |
 |---|---|
 | 来源 | **官方** [国家法律法规数据库](https://flk.npc.gov.cn/detail?id=ff8080816f3cbb3c016f404be4af02ad) 的 DOCX（经 `/law-search/download/pc?format=docx&bbbs=...` 取得），由 `import_official_laws.py` 导入 |
-| 获取 | 官方接口`/law-search/search/flfgDetails` 查 id，`/law-search/download/pc` 取 DOCX 存入 `../laws/`（源文件不入库，与其余 17 部一致） |
+| 获取 | 官方接口`/law-search/search/flfgDetails` 查 id，`/law-search/download/pc` 取 DOCX 存入 `laws/`（源文件不入库，与其余 17 部一致） |
 | 解析 | 复用 `parse_law_docx`：33 条、条号 1–33 连续无缺；领域 tech |
 | 领域 | `TECH_LAW_KEYWORDS` 加「计算机软件保护条例」（否则 33 条会归到 civil 域） |
 | 索引 | `build_index.py --rebuild`：1907 → 1940 条，tech 域 318 → 351 条 |
@@ -946,9 +947,9 @@ Recall 没变；未召回 6 → 7 是**排名边界效应**：候选多了 33 �
 - 项目自己的规矩是"官方 DOCX 为主、镜像只补官方库没有的"；
 - `工资支付暂行规定` 走镜像是**因为它确实不在官方库**（部门规范性文件），不是因为"顺手"。
 
-也就是说：不是拿不到官方文件，是**没去查**。修正过程：官方接口 `/law-search/search/flfgDetails` 查元数据 → `/law-search/download/pc?format=docx&bbbs=...` 取 DOCX 存入 `../laws/` → `import_official_laws.py --source ../laws`（官方优先、同名法律丢弃镜像副本，这条优先级现在由 `compose()` 承担并有单测）→ 重建索引 → 重测基线。
+也就是说：不是拿不到官方文件，是**没去查**。修正过程：官方接口 `/law-search/search/flfgDetails` 查元数据 → `/law-search/download/pc?format=docx&bbbs=...` 取 DOCX 存入 `laws/` → `import_official_laws.py --source laws`（官方优先、同名法律丢弃镜像副本，这条优先级现在由 `compose()` 承担并有单测）→ 重建索引 → 重测基线。
 
-**修正后**：语料仍是 1940 条 / 19 部（官方 18 部 1920 条 + 镜像 1 部 20 条），`计算机软件保护条例` 的 source 变为 `..\laws\计算机软件保护条例_20130130.docx`；v2 基线不变（Recall 0.8348、MRR 0.7319），说明官方文本与镜像文本在检索上等价——**但来源合规性不同**，这才是要改的地方。
+**修正后**：语料仍是 1940 条 / 19 部（官方 18 部 1920 条 + 镜像 1 部 20 条），`计算机软件保护条例` 的 source 已从 Windows 时期的 `..\laws\...` 统一为 `laws/计算机软件保护条例_20130130.docx`（2026-12-15 迁移时归一化）；v2 基线不变（Recall 0.8348、MRR 0.7319），说明官方文本与镜像文本在检索上等价——**但来源合规性不同**，这才是要改的地方。
 
 教训写进 `scripts/add_mirror_law.py` 的说明里：用镜像之前先查官方库。
 
@@ -991,7 +992,7 @@ Recall 没变；未召回 6 → 7 是**排名边界效应**：候选多了 33 �
 为了让分组数字不靠数，校验脚本加了全量模式，一条命令输出分组：
 
 ```bash
-uv run python scripts/verify_law_import.py --all --docx-dir ../laws
+uv run python scripts/verify_law_import.py --all --docx-dir laws
 # 通过 18 / 失败 0；1.0000 = 13 部，低于 1.0000 = 5 部
 ```
 
@@ -1024,3 +1025,102 @@ uv run python scripts/verify_law_import.py --all --docx-dir ../laws
 检索与引用的门禁（Recall ≥ 0.6、L1 ≥ 0.9）均已通过，数字可复现；端到端在 54 条公开样本上失败率 3.7%，失败可见且可复核。
 2026-12-02 用真实 Key 跑通了「审查流 + 追问」的完整 API 链路，`docs/plan.md` 的 DoD 在没有浏览器的那一刻起成立——浏览器只是同一接口的客户端。
 **放行前提**：样本仅两份标准模板合同 + 一份 3 条合成合同，真实合同（扫描件、手写补充、表格）未覆盖；对外引用指标时必须同时说明样本量与运行波动。
+
+## Ubuntu 迁移后首次端到端（2026-12-15）
+
+环境：Ubuntu 24.04 / bash，Python 3.12（`uv sync --frozen`）；模型 `deepseek-flash`（`.env`，`api_key_configured=true`）；索引 1940 条，默认 `data/chroma`。
+
+| 项 | 结果 |
+|---|---|
+| 全量 `pytest` | **553 passed / 1 skipped**（Windows-only skip），退出码 0 |
+| `/api/review/stream`（3 条合成劳动合同） | HTTP 200，`status=ok`，3 条全部 `ok`、0 失败；风险 medium / high / high；9 次 LLM 调用 / 10,751 tokens / 14.2s |
+| 引用 | 第一条引《劳动合同法》第 19/20/83 条；第二条引第 23/24 条；第三条引第 39/40/43/48/87 条 |
+| `/api/followup` | HTTP 200，1.07s；回答指出“无需支付补偿”违反第 23 条、未限定人员范围违反第 24 条 |
+| 健康检查 `/health` + `POST /api/retrieve` | `/health` ok；检索“试用期最长多久”命中《劳动法》第二十一条 |
+| Streamlit | `_stcore/health` 返回 `ok`；**UI 交互未逐项点测** |
+| 未覆盖 | 54 条公开样本在 Ubuntu 上重跑、SSE 断点续跑、UI 交互、长合同 |
+
+结论：Ubuntu 上安装、全量测试、建索引、检索、审查流、追问均可用；仍需完成 UI 交互复验，并确认 P0-1 的 Key 轮换状态。
+
+裸命令复验：不带任何环境变量覆盖，`uv run pytest`、`uv run uvicorn contract_agent.main:app --reload --app-dir src`、`uv run streamlit run ui/app.py` 均可启动（`uv.toml` 把 uv 缓存放在 `temp/uv-cache`；`~/.cache` 不可写时模型缓存自动退到 `temp/hf-cache`；`socksio` 与 `NO_PROXY` 的方括号 IPv6 兼容已处理）。
+
+## Ubuntu 实机复验（2026-12-16）
+
+环境：Ubuntu 24.04 / bash，独立 clone（无旧 `data/chroma`、`data/runs`，`.env` 仅本机使用）；模型 `deepseek-flash`（`/health` 报 `api_key_configured=true`）；索引 1940 条；浏览器 Chromium 160 headless（Playwright 1.66，1440×900）。
+
+### 复验发现并修复的问题
+
+| # | 问题 | 根因 | 修法 | 回归证据 |
+|---|---|---|---|---|
+| 1 | Streamlit 页面加载即报 `httpx.InvalidURL: Invalid port: ':1]'`，审查台渲染不出来 | 环境 `NO_PROXY` 含 `[::1]`，`sanitize_no_proxy()` 只在 `get_settings()` 调用，而 `ui/api.py` 直接用 httpx | `sanitize_no_proxy()` 公开；`ui/api.py` 导入时调用；条目去空白并把 `[host]` 改 `host`（保留直连规则） | 修前整页 traceback；修后 0 异常并显示「审查服务已连接」；`tests/test_ui_api.py` 增子进程用例（本批测试总数 554 → 558） |
+| 2 | 裸 `uv run pytest` 失败：`test_health_reports_missing_key` 期望 `deepseek-chat` 实得 `deepseek-flash` | Ubuntu shell 环境带 `LLM_MODEL`，fixture 在用例 `monkeypatch.setenv` 前就构造了 `Settings` | fixture 先清掉 `Settings.model_fields` 对应的环境变量再构造 | 修前 1 failed；修后全绿（见下「门禁」） |
+| 3 | 首次审查的报告就显示「断点续跑」 | `usage.resumed = state is not None` 在 `state` 已创建后求值，恒为 true | 在 `store.load()` 后立刻记下 `resumed` | `test_review.py` 首跑断言 `False`、续跑断言 `True`；UI 首跑不再显示该标签 |
+
+第一轮独立审查（`0365d4f...94cd7f7`）另指出三项非阻塞修正，已一并合入：默认 HF 缓存探测尊重 `XDG_CACHE_HOME`；`test_api` 清理环境变量改为大小写不敏感；`NO_PROXY` 测试拆成独立用例避免 Windows 键名大小写冲突。
+
+### 界面交互（真实浏览器）
+
+**审查台**：从示例下拉选 `labor-contract.txt`（正文 2809 字）→ 点「开始审查」→ 逐条实时判定 → 报告与追问：
+
+| 项 | 实测 |
+|---|---|
+| 结论 | 25 条 · 失败 0；风险分布 高 1 / 中 7 / 低 13 / 无 4 |
+| 耗时 / 用量 | 230.9 s；模型调用 80 次 · 115866 tokens |
+| 依据展示 | 高风险第六条列出《劳动合同法》第17/81/30条等；结果按风险分组展示 |
+| 追问 | 输入「试用期约定九个月有什么问题？应该怎么改？」，4.0 s 得到回答（《劳动合同法》第19/83条、六个月上限） |
+| 浏览器 | console errors 0，失败请求 0 |
+
+**评测看板**：侧栏切入后显示 Recall micro 0.8348 / MRR 0.7319 / 未召回 7/100 / 前 3 名 84% / 题目数 100；逐题表搜索 `tech` 后为 34 题；切换「查看某一题」到 `tech-02`，检索过程显示 20 条候选的前 10 与期望法条（《个人信息保护法》第47条，融合 1.0000）。侧栏导航全程 console errors 0、失败请求 0。
+
+**检索实验室**：点示例「竞业限制期限最长可以约定多久」→ 检索，返回 `hybrid · top 8`，用时 1014 ms；第 1 名《中华人民共和国劳动合同法》第24条（融合 0.9997，向量 1.00 / 词面 1.00）；第 5 名第90条向量「—」、词面 0.58，两路分量可见。console errors 0、失败请求 0。
+
+复验命令（独立 clone，服务端口 8000 / 8501）：
+
+```bash
+uv sync --frozen
+uv run python scripts/build_index.py --rebuild      # 1940 条，约 1.7 s
+uv run uvicorn contract_agent.main:app --app-dir src --host 127.0.0.1 --port 8000
+uv run streamlit run ui/app.py --server.port 8501 --server.headless true
+# Playwright 脚本驱动 Chromium 走完三页交互，原始输出见上表
+```
+
+### 54 条公开样本复验与断点续跑
+
+| 指标 | 劳动合同（对内，25 条；UI 审查台） | 技术开发（对外，29 条；API `/api/review/stream`） |
+|---|---|---|
+| 状态 | `ok` | `partial` |
+| 耗时 | 230.9 s | 377.0 s |
+| 失败 | 0 | 1（第十四条：步数用尽 6 步） |
+| 风险分布 | 高 1 / 中 7 / 低 13 / 无 4 | 高 2 / 中 22 / 低 2 / 无 2 |
+| 模型调用 / tokens | 80 / 115866 | 107 / 159612 |
+
+合计 54 条、失败 1 条（1.9%），失败条款进入 `failures`、整份标 `partial`；与 2026-11-21 的 2/54（3.7%）同量级，单次运行的分布差异不作结论（`temperature=0` 非严格确定，W4 已记录）。
+
+断点续跑：同一份劳动合同再次 `POST /api/review/stream`，25 条全部命中缓存——`status=ok`、`elapsed_ms=3272`、`llm_calls=2`、`total_tokens=3181`、`resumed=true`；对比首跑 230.9 s / 80 次调用。
+
+### 门禁与检查（独立 clone，558 个用例）
+
+```text
+uv run pytest -q
+556 passed, 2 skipped
+
+uv run python scripts/check_status.py
+结论：一致
+
+uv run python scripts/check_code.py
+结论：通过（0 个警告）
+
+uv run ruff check .
+All checks passed!
+
+uv run python scripts/verify_law_import.py --all --docx-dir laws
+通过 18 / 失败 0；1.0000 = 13 部，低于 1.0000 = 5 部
+```
+
+2 个 skip：Windows-only 用例 + 缺少 `data/samples/*.doc` 原件的用例（公开原件不入库，CI 干净 clone 同样跳过）。
+
+### 未覆盖与发现未改
+
+- 未覆盖：窄屏 / 移动端、像素级视觉比对（截图文件留在本机，未入库）。
+- 直接访问 `/eval`、`/lab` 深链时浏览器控制台出现 `_stcore/health`、`_stcore/host-config` 两个 404；从侧栏导航无此问题，未进一步定位。
+- 评测看板筛选后汇总计数未跟着筛选：登记为 P2-21，本次未改。

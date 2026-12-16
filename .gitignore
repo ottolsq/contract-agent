@@ -23,6 +23,9 @@ pytest-of-ottol/
 # 原始法规文本（可通过 scripts/fetch_laws.py 重新下载）
 data/raw/
 
+# 官方法规 DOCX（本地资料，按 README 的 flk.npc.gov.cn 链接重新下载；不入库）
+/laws/
+
 # 演示合同的官方原件（二进制，按 data/samples/README.md 的链接重新下载）
 data/samples/*.doc
 
@@ -61,3 +64,12 @@ chroma-*.db
 # "Permission denied" 警告。内容未知，不删；只是让 git 不要进去。
 data/ptmp/
 /tmptm7kgzlh/
+
+# Windows 迁移遗留的 data/tmp 备份（旧日志，待人工清理）
+data/tmp.nobody-backup/
+
+# Windows 迁移遗留的 data/runs 备份（旧运行记录，待人工清理）
+data/runs.nobody-backup/
+
+# Windows 迁移遗留的 data/chroma 备份（旧索引，待人工清理）
+data/chroma.nobody-backup/

@@ -48,7 +48,7 @@ def compose(official: list[Article], fallback: list[Article]) -> list[Article]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=Path("../laws"))
+    parser.add_argument("--source", type=Path, default=Path("laws"))
     parser.add_argument("--output", type=Path, default=Path("data/processed/laws.jsonl"))
     parser.add_argument(
         "--fallback",

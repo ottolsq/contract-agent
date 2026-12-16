@@ -13,6 +13,12 @@ from typing import Any
 
 import httpx
 
+from contract_agent.config import sanitize_no_proxy
+
+# Streamlit 进程不调用 get_settings()，但 httpx 会直接读取 NO_PROXY；
+# 导入客户端时先清理方括号 IPv6，避免健康检查/请求一进来就抛 InvalidURL。
+sanitize_no_proxy()
+
 DEFAULT_BASE_URL = os.environ.get("CONTRACT_AGENT_API", "http://127.0.0.1:8000")
 REVIEW_TIMEOUT = 900.0
 FOLLOWUP_TIMEOUT = 120.0

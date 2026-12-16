@@ -16,6 +16,7 @@ dependencies = [
     "chromadb>=1.5.9",
     "sentence-transformers>=6.2.0",
     "streamlit>=1.40",
+    "socksio>=1.0.0",
 ]
 
 [dependency-groups]

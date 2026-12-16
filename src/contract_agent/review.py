@@ -200,6 +200,7 @@ async def review_events(
     review_id = review_id_for(text)
     store = (store_factory or (lambda rid: FileRunStore(DEFAULT_RUN_DIR / rid)))(review_id)
     state = store.load(digest) if resume else None
+    resumed = state is not None
 
     # 1. 合同类型
     yield ReviewEvent("stage", {"name": "classify", "detail": "识别合同类型"})
@@ -380,7 +381,7 @@ async def review_events(
         usage={
             "elapsed_ms": round((time.perf_counter() - started) * 1000),
             "clauses": total,
-            "resumed": state is not None,
+            "resumed": resumed,
             "unreviewed": truncated,
             "llm": {
                 **meter.as_dict(),

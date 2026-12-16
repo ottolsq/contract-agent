@@ -13,7 +13,7 @@
 用法：
     uv run python scripts/verify_law_import.py \
         --law 计算机软件保护条例 \
-        --source ../laws/计算机软件保护条例_20130130.docx
+        --source laws/计算机软件保护条例_20130130.docx
 """
 
 from __future__ import annotations
@@ -96,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="对语料里每部有本地 DOCX 的法律全量校验，并输出 1.0000/低于/失败分组",
     )
-    parser.add_argument("--docx-dir", type=Path, default=Path("../laws"))
+    parser.add_argument("--docx-dir", type=Path, default=Path("laws"))
     parser.add_argument("--corpus", default=DEFAULT_CORPUS, type=Path)
     parser.add_argument("--min-coverage", type=float, default=DEFAULT_MIN_COVERAGE)
     args = parser.parse_args(argv)
