@@ -225,7 +225,7 @@ def _render_questions(report: dict[str, Any]) -> None:
         )
         return
 
-    counts = {key: sum(1 for row in rows if row.status == key) for key in ("full", "partial", "miss")}
+    counts = {key: sum(1 for row in picked if row.status == key) for key in ("full", "partial", "miss")}
     st.markdown(
         f'<div style="font-size:.86rem;color:{T.MUTE};margin:.2rem 0 .6rem">'
         f"当前 {len(picked)} 题　·　全部召回 {counts['full']}　部分召回 {counts['partial']}　"
