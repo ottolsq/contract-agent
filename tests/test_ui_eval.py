@@ -262,6 +262,21 @@ def test_question_summary_counts_follow_filter(tmp_path, monkeypatch):
     assert "当前 3 题" in html
     assert "全部召回 1" in html and "部分召回 1" in html and "未召回 1" in html
 
+    at.text_input[0].set_value("no-match-review").run()
+    assert not at.exception
+    html = _markdown(at)
+    assert "当前 0 题" in html
+    assert "全部召回 0" in html and "部分召回 0" in html and "未召回 0" in html
+    assert "没有符合条件的题目" in html
+
+    at.radio[0].set_value("未召回").run()
+    at.text_input[0].set_value("tech").run()
+    assert not at.exception
+    html = _markdown(at)
+    assert "当前 0 题" in html
+    assert "全部召回 0" in html and "部分召回 0" in html and "未召回 0" in html
+    assert "没有符合条件的题目" in html
+
 
 def test_detail_shows_expected_article_highlighted(tmp_path, monkeypatch):
     """逐题详情要能看出"期望法条排在第几"——这是查未召回原因的唯一入口。"""

@@ -218,13 +218,6 @@ def _render_questions(report: dict[str, Any]) -> None:
         )
 
     picked = store.filter_questions(rows, status=status, query=query)
-    if not picked:
-        st.markdown(
-            T.empty_state("没有符合条件的题目", "换一个筛选条件，或清空搜索框。"),
-            unsafe_allow_html=True,
-        )
-        return
-
     counts = {key: sum(1 for row in picked if row.status == key) for key in ("full", "partial", "miss")}
     st.markdown(
         f'<div style="font-size:.86rem;color:{T.MUTE};margin:.2rem 0 .6rem">'
@@ -232,6 +225,13 @@ def _render_questions(report: dict[str, Any]) -> None:
         f"未召回 {counts['miss']}</div>",
         unsafe_allow_html=True,
     )
+
+    if not picked:
+        st.markdown(
+            T.empty_state("没有符合条件的题目", "换一个筛选条件，或清空搜索框。"),
+            unsafe_allow_html=True,
+        )
+        return
 
     table_rows: list[list[Any]] = []
     for row in picked:

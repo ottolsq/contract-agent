@@ -65,7 +65,7 @@
 | 成本与用量统计缺失（原 P1-3） | **用量已记**：`llm.complete` / `stream_chat` 通过 `on_usage` 回报 token；审查编排用一个 `UsageMeter` 汇总分类 + 逐条判定 + 汇总的调用，写进报告的 `usage.llm` 并在界面显示；三个流式接口都按 `trace_id` 记 `llm_calls` / `prompt_tokens` / `completion_tokens`。实测一次 2 条款审查：12 次调用、17170 tokens | 2026-12-06，`tests/test_llm_usage.py`（5 例） + `test_review.py` 的 meter 透传用例 |
 | 无 CI；两个检查脚本依赖 `uv`（原 P1-4） | **已修**：两个脚本移入 `scripts/` 并各配测试 （`test_check_status.py` 16 例、`test_check_code.py` 8 例）；`uv run` 依赖改为当前解释器优先；CI 已接（`.github/workflows/check.yml`，push / PR 上跑 `uv sync --frozen` → `pytest` → 两个检查脚本） | 2026-12-06，与 lint 门禁同批；CI 那次提交见 git log |
 | 无 lint / 类型检查（原 P1-5） | **已接 ruff**：规则集 `E4/E7/E9/F/W/I/B/UP`，配置在 `pyproject.toml`，并有一条 pytest 门禁（`tests/test_lint.py`，缺 ruff 直接失败不跳过）。首轮清掉 32 处告警，其中 **1 处是真 bug**：`scripts/check_status.py` 里混进了一个 JS 变量名 `BT`，只在"统计不到用例数"的兜底分支会 NameError。mypy 仍未接（原条目里的"可选"） | 2026-12-06，`tests/test_lint.py` |
-| 评测看板筛选后的汇总计数仍按全量（原 P2-21） | **已修**：`ui/views/eval.py` 的 `_render_questions` 改为对筛选结果 `picked` 求 `full/partial/miss` 计数，汇总行满足「全部召回 + 部分召回 + 未召回 = 当前 N 题」；清空搜索/筛选后恢复全量计数 | 2026-12-17，`tests/test_ui_eval.py` 新增回归用例 `test_question_summary_counts_follow_filter`（修复前失败、修复后通过，覆盖状态筛选、搜索与清空恢复）；全量 `uv run pytest` 559 用例通过 |
+| 评测看板筛选后的汇总计数仍按全量（原 P2-21） | **已修**：`ui/views/eval.py` 的 `_render_questions` 改为对筛选结果 `picked` 求 `full/partial/miss` 计数，汇总行满足「全部召回 + 部分召回 + 未召回 = 当前 N 题」；零结果时同样渲染汇总行（0/0/0），清空搜索/筛选后恢复全量计数 | 2026-12-17，`tests/test_ui_eval.py` 新增回归用例 `test_question_summary_counts_follow_filter`（修复前失败、修复后通过，覆盖状态筛选、搜索、清空恢复与零结果场景）；全量 `uv run pytest` 收集 559 用例，通过 557、跳过 2（既有条件跳过：Windows 专属用例 1 条、缺官方 `.doc` 原件 1 条）、0 失败 |
 
 ## 维护约定
 
