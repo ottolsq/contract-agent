@@ -215,6 +215,69 @@ def test_filter_radio_narrows_the_question_table(tmp_path, monkeypatch):
     assert "当前 1 题" in html
 
 
+def test_question_summary_counts_follow_filter(tmp_path, monkeypatch):
+    """汇总行按筛选结果统计：修复前 counts 按全量 rows 求和，筛选后仍显示全量口径。"""
+    report = _retrieval_report()
+    partial = _per_question("tech-01", miss=False)
+    partial.update(
+        {
+            "question": "算法备案怎么走",
+            "hit_count": 1,
+            "expected_count": 2,
+            "recall": 0.5,
+            "best_rank": 5,
+            "bucket": "4-5",
+        }
+    )
+    report["per_question"] = [
+        _per_question("labor-01", miss=False),
+        partial,
+        _per_question("civil-01", miss=True),
+    ]
+    report["metrics"] = {**report["metrics"], "questions": 3}
+
+    at = _run(tmp_path, monkeypatch, {"2026-11-22-171404-eval_v2.json": report})
+
+    assert not at.exception
+    html = _markdown(at)
+    assert "当前 3 题" in html
+    assert "全部召回 1" in html and "部分召回 1" in html and "未召回 1" in html
+
+    at.radio[0].set_value("未召回").run()
+    assert not at.exception
+    html = _markdown(at)
+    assert "当前 1 题" in html
+    assert "全部召回 0" in html and "部分召回 0" in html and "未召回 1" in html
+
+    at.radio[0].set_value("全部").run()
+    at.text_input[0].set_value("tech").run()
+    assert not at.exception
+    html = _markdown(at)
+    assert "当前 1 题" in html
+    assert "全部召回 0" in html and "部分召回 1" in html and "未召回 0" in html
+
+    at.text_input[0].set_value("").run()
+    assert not at.exception
+    html = _markdown(at)
+    assert "当前 3 题" in html
+    assert "全部召回 1" in html and "部分召回 1" in html and "未召回 1" in html
+
+    at.text_input[0].set_value("no-match-review").run()
+    assert not at.exception
+    html = _markdown(at)
+    assert "当前 0 题" in html
+    assert "全部召回 0" in html and "部分召回 0" in html and "未召回 0" in html
+    assert "没有符合条件的题目" in html
+
+    at.radio[0].set_value("未召回").run()
+    at.text_input[0].set_value("tech").run()
+    assert not at.exception
+    html = _markdown(at)
+    assert "当前 0 题" in html
+    assert "全部召回 0" in html and "部分召回 0" in html and "未召回 0" in html
+    assert "没有符合条件的题目" in html
+
+
 def test_detail_shows_expected_article_highlighted(tmp_path, monkeypatch):
     """逐题详情要能看出"期望法条排在第几"——这是查未召回原因的唯一入口。"""
     at = _run(tmp_path, monkeypatch, {"2026-11-22-171404-eval_v2.json": _retrieval_report()})
